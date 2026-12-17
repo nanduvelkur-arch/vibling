@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm version ${{ inputs.version }} --no-git-tag-version --allow-same-version
       - run: npm run dist
@@ -38,8 +38,11 @@ jobs:
             desktop/dist/Vibling-Setup.exe
             desktop/dist/Vibling.dmg
           if-no-files-found: ignore
+  # Publishes whatever built, so a slow or failed Mac build never holds back the Windows download.
+  # Re-running later with the same version adds the missing file to the same release.
   release:
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
