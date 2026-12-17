@@ -18,7 +18,7 @@
   ],
   "shortcuts": [
     {"name": "My payments", "url": "./#trials", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Money", "url": "./#money", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Cash flow", "url": "./#cashflow", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
     {"name": "Calendar", "url": "./#calendar", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
   ]
 }

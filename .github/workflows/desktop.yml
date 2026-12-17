@@ -16,7 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        # Intel Mac machines: GitHub's Apple-silicon pool is often full. The app is still built for both kinds of Mac.
+        os: [windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     defaults:
       run:

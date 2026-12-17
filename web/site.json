@@ -23,5 +23,9 @@
    "title": "Glide through your subscriptions with Vibling"
   },
   "updated": 1797474600000
+ },
+ "config": {
+  "repo": "nanduvelkur-arch/vibling",
+  "siteUrl": "https://nanduvelkur-arch.github.io/vibling/"
  }
 }

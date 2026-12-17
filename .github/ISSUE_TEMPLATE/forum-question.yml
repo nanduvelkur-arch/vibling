@@ -1,0 +1,20 @@
+name: Forum question
+description: Ask the Vibling community how to do something
+title: "[Question] "
+labels: ["forum", "question"]
+body:
+  - type: markdown
+    attributes:
+      value: "This post appears in the Vibling Forum. Please don't include personal details such as card numbers or passwords."
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      placeholder: "What are you trying to do?"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: "For example: iPad, Safari"

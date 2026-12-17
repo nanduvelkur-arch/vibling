@@ -16,6 +16,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script type="application/json" id="siteData">{"info": {"accent": "ocean", "layout": {"custom": {}, "hidden": ["phone"], "order": ["hero", "prevnote", "fhead", "cards", "cta", "doc"]}, "regions": {"c1": "<h3>Our mission<\/h3><p>We’re two kids building a simple way to cancel what you don’t need, so there’s one less thing to worry about.<\/p>", "c2": "<h3>The problem we solve<\/h3><p>Almost everyone starts a free trial or subscription to get something done, and many end up paying for a plan they forgot about. Vibling keeps track for you and warns you before you’re charged.<\/p>", "c3": "<h3>What makes us different<\/h3><p>Vibling works with any website: type a name and it finds the cancel page. Trials, subscriptions and bills sit on one calendar, and it’s free for up to 5 trials.<\/p>", "fhead": "Our story", "title": "Glide through your subscriptions with Vibling"}, "updated": 1797474600000}}</script>
 <script>
+/* old addresses keep working: #money is now #cashflow, #help is now #forum */
+(function(){const A={'#money':'#cashflow','#help':'#forum'};if(A[location.hash])history.replaceState(null,'',A[location.hash]);
+ addEventListener('hashchange',()=>{if(A[location.hash])location.replace(A[location.hash])})})();
+</script>
+<script>
 /* Vibling platform layer. Everything the app needs from "outside" lives here, so the rest of the page never
    depends on a particular host:
    - db: documents saved on this device (localStorage). site/* documents come from site.json (the published
@@ -36,7 +41,7 @@ let pub=null;
 const canFetch=/^(https?|app):$/.test(location.protocol);
 const pubReady=(async()=>{if(!canFetch)return;try{const r=await fetch('site.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&typeof j==='object')pub=j}}catch(e){}})();
 const published=()=>pub||inline();
-const SITE={'site/info':'info','site/config':'config','site/faq':'faq'};
+const SITE={'site/info':'info','site/config':'config','site/faq':'faq','site/trinfo':'trinfo'};
 const isOwner=()=>lsGet(OWN)==='1';
 function current(p){const sk=SITE[p];if(sk){if(isOwner()){const own=rd(p);if(own!==undefined)return own}return published()[sk]}return rd(p)}
 const clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
@@ -71,7 +76,7 @@ const owner={
  /* site settings: what the owner changed on this device that the live site doesn't have yet */
  drafts(){const out={};for(const[p,k]of Object.entries(SITE)){const v=rd(p);if(v!==undefined)out[k]=v}return out},
  unpublished(){const d=owner.drafts(),P=published();return Object.keys(d).filter(k=>JSON.stringify(d[k])!==JSON.stringify(P[k]))},
- siteJson(){const P=published(),d=owner.drafts(),o={};for(const k of['info','config','faq']){const v=k in d?d[k]:P[k];if(v!==undefined)o[k]=v}o.published=new Date().toISOString();return JSON.stringify(o,null,1)},
+ siteJson(){const P=published(),d=owner.drafts(),o={};for(const k of['info','config','faq','trinfo']){const v=k in d?d[k]:P[k];if(v!==undefined)o[k]=v}o.published=new Date().toISOString();return JSON.stringify(o,null,1)},
  isLive:()=>!!pub,
  discard(){for(const p of Object.keys(SITE)){try{localStorage.removeItem(K+p)}catch(e){}fire(p,false)}window.dispatchEvent(new CustomEvent('vibling:draft'))}
 };
@@ -1235,6 +1240,74 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
 .mfloan,.mfgoal{display:grid;gap:12px}
 @media(max-width:900px){.mhero{grid-template-columns:minmax(0,1fr)}.mtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.mcols{grid-template-columns:40px 1fr;height:190px}.mcol small{font-size:10px}.mbars li{grid-template-columns:minmax(70px,110px) 1fr auto;gap:8px}.mslider{grid-template-columns:1fr 4.5em}.mslider span{grid-column:1/-1}.mfrow{grid-template-columns:minmax(0,1fr)}}
+/* Forum */
+.forum .fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
+.forum .fbar .helpsearch{margin:0;flex:1 1 280px}
+.forum .fbar .btn{min-height:46px}
+.fsec{max-width:820px;margin:22px 0 8px}
+.fhead{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+.fhead h2{margin:0;font-size:20px;flex:0 0 auto}
+.fhead .hcats{flex:1 1 auto}
+.fhead #fRefresh{margin-left:auto}
+.fposts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fpost{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;text-align:left;padding:12px 16px;border-radius:16px;border:1px solid var(--edge);background-color:var(--glass);background-image:var(--sheen);color:var(--ink);font:inherit;cursor:pointer;box-shadow:inset 0 1px 0 var(--hi);min-height:56px}
+.fpost:hover{border-color:var(--brand)}
+.fpost:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.fpost .ft{display:grid;gap:2px;min-width:0}
+.fpost .ft b{font-weight:600;overflow-wrap:anywhere}
+.fpost small,.fmeta{color:var(--mut);font-size:13px}
+.fstat{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);white-space:nowrap}
+.fsolved{font-style:normal;font-weight:600;color:light-dark(#0b7a55,#4fd1a5)}
+.ftag{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid var(--edge);background:var(--glass2);color:var(--ink);white-space:nowrap}
+.ftag.t-problem{background:light-dark(#fde8e4,#4a2620);border-color:light-dark(#f5c1b6,#7a3a2f)}
+.ftag.t-idea{background:light-dark(#fff4d6,#40360f);border-color:light-dark(#f0d991,#6d5a17)}
+.ftag.t-question{background:light-dark(#e3f0ff,#16304a);border-color:light-dark(#b6d4fa,#2c5680)}
+.ftag.t-team{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+@media(max-width:560px){.fpost{grid-template-columns:1fr;gap:6px}.fpost .ftag{justify-self:start}.fhead #fRefresh{margin-left:0}}
+/* forum, new post and settings dialogs */
+.fdlg{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 32px)}
+.fdlgin{padding:22px;display:grid;gap:12px}
+.fdhd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fdhd h2{margin:0;font-size:22px}
+#fDlgT{margin:0;font-size:22px;overflow-wrap:anywhere}
+.fmeta{margin:0}
+.fbody p{margin:0 0 10px;line-height:1.55;overflow-wrap:anywhere}
+.fbody h4{margin:12px 0 4px;font-size:14px;color:var(--mut)}
+.frh{margin:8px 0 0;font-size:16px}
+.freplies{display:grid;gap:10px}
+.frep{border:1px solid var(--edge);border-radius:14px;padding:10px 14px;background:var(--glass2)}
+.frep.team{border-color:var(--brand)}
+.frep .fbody p:last-child{margin-bottom:0}
+.fdlg .admfield{max-width:none}
+.fdlg .admfield input,.fdlg .admfield textarea{width:100%;box-sizing:border-box}
+.fdlg textarea{font:400 15px var(--sys);min-height:120px;padding:10px 12px;resize:vertical}
+.ftypes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border:0;margin:0;padding:0}
+.ftypes label{position:relative;cursor:pointer}
+.ftypes input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.ftypes span{display:grid;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid var(--edge);background:var(--glass2);min-height:52px}
+.ftypes small{color:var(--mut);font-size:12.5px}
+.ftypes input:checked+span{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
+.ftypes input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:420px){.ftypes{grid-template-columns:1fr}}
+.fchk{display:flex;gap:10px;align-items:center;justify-content:flex-start;font-size:14px;font-weight:400;cursor:pointer}
+.fchk input{width:18px;height:18px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--brand)}
+.frc{font-size:13px;color:var(--mut)}
+.fmatch{border:1px solid var(--edge);border-radius:14px;padding:10px 14px;background:var(--glass2);display:grid;gap:6px;font-size:14px}
+.fmatch details summary{cursor:pointer;font-weight:600}
+.fmatch details p{margin:6px 0 2px;line-height:1.5}
+.flink{display:flex;justify-content:space-between;gap:10px;text-align:left;border:0;background:none;color:var(--brand);font:inherit;padding:4px 0;cursor:pointer;text-decoration:underline}
+.flink small{color:var(--mut);text-decoration:none;white-space:nowrap}
+.setsec{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--edge)}
+.setsec:empty{display:none}
+.setsec h3{margin:0;font-size:15px}
+.setsec .hint{margin:0}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px}
+.setrow select{min-height:40px;padding:0 10px;font:400 15px var(--sys);width:auto;flex:none;max-width:60%}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;border:1px solid var(--edge);background:var(--glass2)}
+.seg3 button{min-height:38px;border:0;border-radius:10px;background:none;color:var(--ink);font:500 14px var(--sys);cursor:pointer}
+.seg3 button[aria-pressed=true]{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+#setBtn svg{stroke-width:1.7}
+@media(max-width:480px){.navx{gap:6px}}
 </style>
 <script>
 /* light / dark: runs first and on its own, so the switch works even if anything else on the page fails.
@@ -1247,9 +1320,9 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
  const sys=()=>R.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
  const cur=()=>R.dataset.mode||sys();
  function icon(){const b=document.getElementById('themeBtn');if(!b)return;const t=cur();b.innerHTML=t==='dark'?sun:moon;const l=t==='dark'?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.title=l}
- function set(t){R.dataset.mode=t;wr(K,t);try{if(window.TTconsent&&window.TTconsent()==='all')document.cookie='ptk_theme='+t+';max-age=31536000;path=/;SameSite=Lax'}catch(e){}icon()}
+ function set(t){if(t==='system'){delete R.dataset.mode;try{localStorage.removeItem(K);localStorage.removeItem('trialTracker.v1.theme')}catch(e){}icon();return}R.dataset.mode=t;wr(K,t);try{if(window.TTconsent&&window.TTconsent()==='all')document.cookie='ptk_theme='+t+';max-age=31536000;path=/;SameSite=Lax'}catch(e){}icon()}
  const s=rd(K)||rd('trialTracker.v1.theme');if(s==='dark'||s==='light')R.dataset.mode=s;
- window.TTtheme={cur,set,icon};
+ window.TTtheme={cur,set,icon,mode:()=>R.dataset.mode||'system'};
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#themeBtn')){e.preventDefault();set(cur()==='dark'?'light':'dark')}});
  new MutationObserver(icon).observe(R,{attributes:true,attributeFilter:['data-theme']});
  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',icon);
@@ -1261,9 +1334,9 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
 <div class="topban" data-k="banner" id="topban">Every trial, subscription and bill you log gets a warning before it charges you</div>
 <nav class="nav"><div class="wrap">
   <a class="brand" href="#about"><i></i>Vibling</a>
-  <div class="tabs"><a href="#about">About</a><a href="#trials"><span class="lg">My payments</span><span class="sm">Payments</span></a><a href="#money">Money</a><a href="#calendar">Calendar</a><a href="#help">Help</a><a href="#admin" id="adminTab" hidden>Admin</a></div>
+  <div class="tabs"><a href="#about">About</a><a href="#trials"><span class="lg">My payments</span><span class="sm">Payments</span></a><a href="#cashflow">Cash flow</a><a href="#calendar">Calendar</a><a href="#forum">Forum</a><a href="#admin" id="adminTab" hidden>Admin</a></div>
   <span class="who" id="who"></span>
-  <div class="navx"><a class="getapp" href="#get" aria-label="Get the app"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v9m-4-4 4 4 4-4M4 15h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Get the app</span></a><button class="pbadge" id="planBadge" type="button">Free</button><button class="thm" id="themeBtn" type="button" aria-label="Switch theme"></button></div>
+  <div class="navx"><a class="getapp" href="#get" aria-label="Get the app"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v9m-4-4 4 4 4-4M4 15h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Get the app</span></a><button class="pbadge" id="planBadge" type="button">Free</button><button class="thm" id="setBtn" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg></button><button class="thm" id="themeBtn" type="button" aria-label="Switch theme"></button></div>
 </div></nav>
 <div id="notice" class="notice" hidden role="status"><span id="noticeT"></span><a id="noticeL" hidden target="_blank" rel="noopener">Learn more</a><button type="button" id="noticeX" aria-label="Dismiss this message">✕</button></div>
 <div id="previewBar" class="previewbar" hidden role="status"><span>Previewing as a visitor. Owner tools are hidden.</span><button type="button" class="btn sm" id="previewExit">Exit preview</button></div>
@@ -1396,14 +1469,49 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
 <p class="chint wrap">Double-click a day or a time to add an event. Drag anything to move it. Keys: D W M Y switch views, T jumps to today, N adds an event.</p>
 </div>
 <div id="cPop" class="cpop" role="dialog" aria-label="Event details" hidden></div>
-<div id="v-help" hidden><div class="wrap pagewrap">
-  <header class="phead"><h1>Help</h1><p class="lede">Answers to common questions. Can’t find yours? Ask the guide in the corner.</p>
-    <div class="helpsearch"><input id="hQ" type="search" placeholder="Search help" aria-label="Search help" autocomplete="off"></div>
-    <div class="hcats" id="hCats" role="group" aria-label="Topics"></div></header>
-  <div id="hList" class="hlist"></div>
-  <p class="hint" id="hNone" hidden>Nothing matches. Try other words, or ask the guide.</p>
-  <div class="hfoot"><button class="btn" type="button" id="hAsk">Ask the guide</button><a class="btn" href="#get">Get the app</a><a class="btn ownonly" href="#admin" data-sec="faq" hidden id="hEdit">Edit these questions</a></div>
+<div id="v-help" hidden><div class="wrap pagewrap forum">
+  <header class="phead"><h1>Forum</h1><p class="lede">Ask a question, report a problem or suggest an idea. Search first: the answer might already be here.</p>
+    <div class="fbar"><div class="helpsearch"><input id="hQ" type="search" placeholder="Search posts and answers" aria-label="Search the forum" autocomplete="off"></div><button class="btn pri" type="button" id="fNewBtn">+ New post</button></div></header>
+  <section class="fsec" aria-labelledby="fPostsH"><div class="fhead"><h2 id="fPostsH">Community posts</h2><div class="hcats" id="fChips" role="group" aria-label="Show"></div><button class="btn sm" type="button" id="fRefresh">Refresh</button></div>
+    <div id="fList" class="flist" aria-live="polite"></div></section>
+  <section class="fsec" aria-labelledby="fAnsH"><div class="fhead"><h2 id="fAnsH">Common answers</h2><div class="hcats" id="hCats" role="group" aria-label="Topics"></div></div>
+    <div id="hList" class="hlist"></div>
+    <p class="hint" id="hNone" hidden>No common answers match. Try other words, ask the guide, or post your question.</p></section>
+  <div class="hfoot"><button class="btn" type="button" id="hAsk">Ask the guide</button><a class="btn" href="#get">Get the app</a><a class="btn ownonly" href="#admin" data-sec="faq" hidden id="hEdit">Edit common answers</a></div>
 </div></div>
+<dialog id="fDlg" class="fdlg" aria-labelledby="fDlgT"><div class="fdlgin">
+  <div class="fdhd"><span class="ftag" id="fDlgTag"></span><button class="btn sm" type="button" data-close aria-label="Close">✕</button></div>
+  <h2 id="fDlgT"></h2><p class="fmeta" id="fDlgMeta"></p>
+  <div id="fDlgBody" class="fbody"></div>
+  <h3 class="frh">Replies</h3><div id="fReplies" class="freplies"></div>
+  <div class="acts"><a class="btn pri" id="fReply" href="#" target="_blank" rel="noopener">Reply on GitHub</a></div>
+</div></dialog>
+<dialog id="fNew" class="fdlg" aria-labelledby="fNewT"><form id="fNewForm" novalidate class="fdlgin">
+  <div class="fdhd"><h2 id="fNewT">New post</h2><button class="btn sm" type="button" data-close aria-label="Close">✕</button></div>
+  <div class="ftypes" role="radiogroup" aria-label="Kind of post">
+    <label><input type="radio" name="ftype" value="question" checked><span><b>Question</b><small>How do I…?</small></span></label>
+    <label><input type="radio" name="ftype" value="problem"><span><b>Problem</b><small>Something’s broken</small></span></label>
+    <label><input type="radio" name="ftype" value="idea"><span><b>Idea</b><small>Make Vibling better</small></span></label></div>
+  <label class="admfield">Title<input id="fnTitle" maxlength="120" placeholder="Short summary, like “Reminders don’t show on my iPad”" autocomplete="off"></label>
+  <div id="fnMatch" class="fmatch" hidden></div>
+  <label class="admfield">Details<textarea id="fnBody" rows="5" maxlength="4000" placeholder="What happened, and what did you expect? For a problem, list the steps."></textarea></label>
+  <label class="fchk"><input type="checkbox" id="fnDev" checked> Add my device and browser (helps fix problems)</label>
+  <p class="hint">You finish posting on GitHub with a free account, which keeps spam out. Your post shows here a minute later. Don’t include personal details like card numbers.</p>
+  <p class="hint" id="fnMsg" role="status"></p>
+  <div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="submit">Continue to post</button></div>
+</form></dialog>
+<dialog id="setDlg" class="fdlg" aria-labelledby="setT"><div class="fdlgin">
+  <div class="fdhd"><h2 id="setT">Settings</h2><button class="btn sm" type="button" data-close aria-label="Close">✕</button></div>
+  <section class="setsec"><h3>Appearance</h3><div class="seg3" role="group" aria-label="Theme"><button type="button" data-thm="light">Light</button><button type="button" data-thm="dark">Dark</button><button type="button" data-thm="system" title="Match my device">Auto</button></div></section>
+  <section class="setsec"><h3>Reminders</h3>
+    <label class="setrow"><span>Warn me before a payment</span><select id="setRem"><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="5">5 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option></select></label>
+    <div class="setrow"><span id="setNotT">Notifications</span><span id="setNotA"></span></div></section>
+  <section class="setsec"><h3>You</h3><div class="setrow"><span id="setWho">Your name and email</span><button class="btn sm" type="button" id="setProf">Change</button></div></section>
+  <section class="setsec"><h3>Your data</h3><p class="hint">Your list is saved on this device only. Back it up to move it to another device.</p>
+    <div class="acts"><button class="btn sm" type="button" id="setBk">Back up</button><button class="btn sm" type="button" id="setRs">Restore</button><button class="btn sm" type="button" id="setCk">Cookie choices</button></div><p class="hint" id="setMsg" role="status"></p></section>
+  <section class="setsec"><h3>More</h3><div class="acts"><a class="btn sm" href="#get" data-close>Get the app</a><a class="btn sm" href="#forum" data-close>Forum</a><button class="btn sm" type="button" id="setTour">Set up again</button></div></section>
+  <section class="setsec" id="setOwner"></section>
+</div></dialog>
 <div id="v-get" hidden><div class="wrap pagewrap">
   <header class="phead"><h1>Get Vibling</h1><p class="lede">Use it right here in your browser, or install it as an app on your computer, iPad, iPhone or Android phone. It works offline, and your list stays on your device.</p></header>
   <p class="getnow" id="getNow" hidden></p>
@@ -1468,7 +1576,7 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
       <button type="button" data-sec="publish">Publish<i class="dot" id="pubDot" hidden></i></button>
       <button type="button" data-sec="page">Page and look</button>
       <button type="button" data-sec="payments">Payments and plans</button>
-      <button type="button" data-sec="faq">Help questions</button>
+      <button type="button" data-sec="faq">Common answers</button>
       <button type="button" data-sec="notice">Announcement</button>
       <button type="button" data-sec="code">Code</button>
       <button type="button" data-sec="settings">Settings</button>
@@ -1496,7 +1604,7 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
       <section class="admsec" data-sec="page" hidden>
         <h2>Page and look</h2>
         <div class="admrow"><div><h3>About page</h3><p class="hint">Type straight onto the page, add text boxes and images, move or remove blocks.</p></div><button class="btn pri" type="button" data-go="editAbout">Edit the About page</button></div>
-        <div class="admrow"><div><h3>My payments page</h3><p class="hint">Rename headings, reorder or hide sections, change the running-items colour.</p></div><button class="btn" type="button" data-go="editTrials">Customize My payments</button></div>
+        <div class="admrow"><div><h3>My payments page</h3><p class="hint">Rename headings, reorder or hide sections, change the running-items colour. Publish to show it to everyone.</p></div><button class="btn" type="button" data-go="editTrials">Customize My payments</button></div>
         <label class="admfield">Top banner on the About page<input id="admBanner" maxlength="160"></label>
         <label class="admfield">Accent colour<select id="admAcc"><option value="blue">Blue</option><option value="green">Green</option><option value="teal">Teal</option><option value="graphite">Graphite</option></select></label>
         <div class="acts"><button class="btn" type="button" id="admLookSave">Save banner and colour</button><span class="hint" id="admLookMsg" role="status"></span></div>
@@ -1579,7 +1687,7 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
   </div>
 </div></div>
 <div id="v-money" hidden><div class="wrap pagewrap money">
-  <header class="phead"><h1>Money</h1><p class="lede">What comes in, what goes out, what you owe and what you’re saving, explained in plain words. Your numbers stay on this device.</p></header>
+  <header class="phead"><h1>Cash flow</h1><p class="lede">Money in, money out, what you owe and what you’re saving, explained in plain words and charts. Your numbers stay on this device.</p></header>
   <p class="mnote" id="mSample" hidden><span>These are example numbers so you can see how it works.</span><button class="btn sm pri" type="button" id="mClear">Start with my own numbers</button></p>
   <section class="mcard mhero">
     <label class="minc"><span>Money coming in each month, after tax</span><span class="minput"><b>$</b><input id="mInc" type="number" min="0" max="10000000" step="1" inputmode="decimal" placeholder="0"></span><small>Pay, allowance, side jobs: whatever lands in your account.</small></label>
@@ -1614,7 +1722,7 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
   <label class="admfield">Name<input id="mfName" maxlength="40" required placeholder="Student loan"></label>
   <div class="mfloan">
     <label class="admfield">Type<select id="mfType"><option value="student">Student loan</option><option value="car">Car loan</option><option value="card">Credit card</option><option value="home">Mortgage</option><option value="personal">Personal loan</option><option value="other">Other</option></select></label>
-    <div class="mfrow"><label class="admfield">Amount owed ($)<input id="mfBal" type="number" min="0" step="0.01" inputmode="decimal"></label><label class="admfield">Interest rate (APR %)<input id="mfApr" type="number" min="0" max="100" step="0.01" inputmode="decimal"></label></div>
+    <div class="mfrow"><label class="admfield">Amount owed ($)<input id="mfBal" type="number" min="0" step="0.01" inputmode="decimal"></label><label class="admfield">Interest rate (APR %)<input id="mfApr" type="number" min="0" max="999" step="0.01" inputmode="decimal"></label></div>
     <label class="admfield">Monthly payment ($)<input id="mfPay" type="number" min="0" step="0.01" inputmode="decimal"></label>
   </div>
   <div class="mfgoal">
@@ -2055,6 +2163,7 @@ async function setupDesk(){
   $('#deskOn').onclick=async()=>{await n.request();setupDesk()}}
  if(!setupDesk.timer)setupDesk.timer=setInterval(render,36e5);
 }
+window.TTdesk=()=>setupDesk();
 
 /* account storage */
 async function setupDb(){
@@ -2516,7 +2625,7 @@ let assetsApi=null,content={regions:{},accent:'blue',layout:{}},trContent={regio
 
 /* tabs */
 const tabInView=()=>{const t=document.querySelector('.tabs a[aria-current=page]'),bar=t?.parentElement;if(t&&bar&&bar.scrollWidth>bar.clientWidth)bar.scrollTo({left:t.offsetLeft-(bar.clientWidth-t.offsetWidth)/2,behavior:'smooth'})};
-const OTHER_VIEWS=['start','code','admin','help','get','money'];
+const OTHER_VIEWS=['start','code','admin','forum','get','cashflow'];
 function route(){
  const h=location.hash.slice(1);
  if(OTHER_VIEWS.includes(h)){$('#v-about').hidden=true;$('#v-trials').hidden=true;$('#v-calendar').hidden=true;document.body.dataset.view=h;$$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+h?'page':'false'));tabInView();return}
@@ -2696,7 +2805,7 @@ function setEditing(on){
  editing=on;document.body.classList.toggle('editing',on);
  $$('[data-k]').forEach(el=>{el.contentEditable=on?'true':'false';el.spellcheck=on});
  $('#tb').hidden=!on;$('#editBtn').textContent=on?'Done editing':'Edit this page';
- $('#trCustomizeBtn').textContent=on?'Lock page':'Customize this page';
+ $('#trCustomizeBtn').textContent='Done customizing';$('#trCustomizeBtn').hidden=!on;$('#edbar').hidden=!on;
  enableDrag(on);readCustomText();layoutAbout();
  if(on){try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}}else flush();
 }
@@ -2745,7 +2854,7 @@ function flush(){
  if(ref&&canEdit!==false){note('Saving…');writing=writing.then(()=>ref.set(body)).then(()=>note('Saved. Publish it in Admin to make it live for everyone.')).catch(err=>{
    if(err?.code==='invalid_argument'){canEdit=false;note('You can view this page but not change it');setEditing(false);$('#edbar').hidden=true}
    else note(err?.code==='resource-exhausted'?'Not enough space on this device. Try smaller images or remove one.':'Could not save just now. Your changes are kept in this browser.')})}
- else note(trRef?'Saved privately to your account':'Saved in this browser');
+ else note('Saved. Publish it in Admin to make it live for everyone.');
 }
 addEventListener('pagehide',flush);
 window.TTpage={
@@ -2780,14 +2889,12 @@ async function setup(){
  try{assetsApi=await VB.use('assets')}catch(e){assetsApi=null}
  if(u){try{canEdit=await u.canEdit()}catch(e){canEdit=null}}
  if(!d){canEdit=true;$('#edTxt').textContent='This page is yours to write. Changes are saved in this browser.'}
- if(canEdit!==false)$('#edbar').hidden=false;
- $('#trCustomizeBtn').hidden=false;
  if(!d)return;
  dbMode=true;ref=d.doc('site/info');
  ref.onSnapshot(s=>{if(s.exists&&!dirty&&!(editing&&document.activeElement&&hostOf(document.activeElement)))apply(structuredClone(s.data()))},()=>{});
  try{const id=await u?.id();if(id){
   profRef=d.doc('data/users/'+id+'/profile');const p=await profRef.get();if(p.exists&&p.data()?.email){showWho(String(p.data().email));try{localStorage.setItem(LS+'.email',String(p.data().email))}catch(e){}}
-  trRef=d.doc('data/users/'+id+'/uiCustom');
+  trRef=d.doc('site/trinfo');
   trRef.onSnapshot(s=>{if(s.exists&&!dirty&&!(editing&&document.activeElement&&hostOf(document.activeElement)))applyTr(structuredClone(s.data()))},()=>{});
  }}catch(e){}
 }
@@ -2940,20 +3047,35 @@ $('#ob3').addEventListener('submit',e=>{e.preventDefault();const s=$('#oSvc').va
 $('#oSkip').onclick=()=>finish(`You’re set, ${prof.name||'there'}. Add a trial whenever you start one.`);
 
 /* guide: built in, runs entirely in the page */
-const money=n=>new Intl.NumberFormat(undefined,{style:'currency',currency:'USD'}).format(n||0);
+const money=n=>{n=n||0;const whole=Math.abs(n)>=1000||(Number.isInteger(n)&&Math.abs(n)>=100);return new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',minimumFractionDigits:whole?0:2,maximumFractionDigits:whole?0:2}).format(n)};
 const fmtD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
 const addDays=n=>{const d=today();d.setDate(d.getDate()+n);return d};
 const go=(h,f)=>()=>{location.hash=h;if(f)setTimeout(()=>window.TT?.setFilter(f),60)};
 const KN={trial:'free trial',sub:'subscription',bill:'bill',once:'one-time payment'};
 const PW={week:'a week',month:'a month',quarter:'every 3 months',year:'a year',once:''};
 let lastAdded=null;
-const CHIPS=['What\u2019s due this week?','How much do I spend a month?','Add Netflix $15.49 monthly on the 12th','Mark electricity paid','Dark mode'];
+const CHIPS={trials:['What\u2019s due this week?','Which trials end soon?','How can I save money?','Add Netflix $15.49 monthly on the 12th'],
+ cashflow:['Explain my cash flow','When will I be debt-free?','How can I save money?','What\u2019s my biggest cost?'],
+ calendar:['New calendar event','Sync with Google Calendar','What\u2019s due this week?'],
+ forum:['Report a problem','Where is my list stored?','How do I get the app?'],
+ about:['What is Vibling for?','How do I add a trial?','How do I get the app?'],
+ other:['What\u2019s due this week?','Explain my cash flow','How can I save money?','Open settings']};
+const viewNow=()=>{const h=location.hash.slice(1);return CHIPS[h]?h:document.body.dataset.view in CHIPS?document.body.dataset.view:'other'};
+function setChips(){$('#gChips').innerHTML=CHIPS[viewNow()].map(c=>`<button type="button">${esc(c)}</button>`).join('')}
+addEventListener('hashchange',()=>setTimeout(setChips,0));
+function insights(){const items=(window.TT?.items()||[]).filter(t=>t.status==='active'),T=ymd(today()),wk=ymd(addDays(7)),out=[];
+ const tr=items.filter(t=>t.kind==='trial'&&t.end>=T&&t.end<=wk).sort((a,b)=>a.end.localeCompare(b.end));
+ if(tr.length)out.push(tr.length===1?`${tr[0].name}\u2019s free trial ends ${fmtD(tr[0].end)}.`:`${tr.length} free trials end this week, first ${tr[0].name} on ${fmtD(tr[0].end)}.`);
+ const due=items.filter(t=>t.kind!=='trial'&&t.end>=T&&t.end<=wk);
+ if(due.length)out.push(`${due.length} payment${due.length>1?'s':''} due in the next 7 days (${money(due.reduce((s,t)=>s+(t.price||0),0))}).`);
+ const S=window.TTmoney?.summary?.();if(S&&!S.sample&&S.income&&S.left<0)out.push(`Your regular costs are ${money(-S.left)} a month more than comes in.`);
+ return out}
 function bubble(role,text,buttons){const d=document.createElement('div');d.className='gm '+role;d.textContent=text;
  if(buttons?.length){const w=document.createElement('div');w.style.cssText='display:flex;flex-wrap:wrap;gap:6px';for(const[l,f]of buttons){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=l;b.onclick=()=>{f();if(innerWidth<600)toggleGuide(false)};w.appendChild(b)}d.appendChild(w)}
  $('#gMsgs').appendChild(d);$('#gMsgs').scrollTop=1e6;return d}
-function toggleGuide(on){$('#guide').hidden=!on;$('#gBtn').setAttribute('aria-expanded',on);if(on){if(!$('#gMsgs').children.length)bubble('a',`Hi${prof.name?' '+prof.name:''}! I can find things, add payments and answer questions. Try one below or type your own.`);$('#gIn').focus()}}
+function toggleGuide(on){$('#guide').hidden=!on;$('#gBtn').setAttribute('aria-expanded',on);if(on){setChips();if(!$('#gMsgs').children.length){const ins=insights();bubble('a',`Hi${prof.name?' '+prof.name:''}! ${ins.length?'Heads up: '+ins.join(' ')+'\n\n':''}I can add and mark payments, explain your cash flow, find settings and answer questions. Try one below or type your own.`,ins.length?[['Show what\u2019s coming up',go('#trials','all')]]:null)}$('#gIn').focus()}}
 $('#gBtn').onclick=()=>toggleGuide($('#guide').hidden);$('#gX').onclick=()=>toggleGuide(false);
-$('#gChips').innerHTML=CHIPS.map(c=>`<button type="button">${c}</button>`).join('');
+setChips();
 $('#gChips').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};
 $('#gForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#gIn').value.trim();if(q){$('#gIn').value='';ask(q)}});
 $('#gMode').textContent='Built in';
@@ -2985,8 +3107,16 @@ function parseAdd(raw){
 function findItem(q,pred=()=>true){const items=(window.TT?.items()||[]).filter(pred);q=q.toLowerCase();
  let best=null,score=0;for(const t of items){const n=t.name.toLowerCase();let s=q.includes(n)?100:0;if(!s)for(const w of n.split(/\s+/))if(w.length>2&&new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(q))s+=w.length;if(s>score){score=s;best=t}}return best}
 function listTxt(items){return items.map(t=>`• ${t.name}: ${t.price?money(t.price)+', ':''}${fmtD(t.end)}`).join('\n')}
+const VOCAB=['subscription','subscriptions','calendar','payment','payments','cancel','trial','trials','settings','forum','google','download','install','budget','savings','income','loan','loans','debt','financial','finances','notification','notifications','reminder','reminders','theme','spending','expensive','problem','question','passcode','admin','publish','monthly','weekly','yearly','electricity','appointment','schedule','windows','iphone','android','backup','restore','delete','remove','upgrade','unlock','privacy','cookies','interest','biggest','summary','explain','account','credit','mortgage','student','emergency','dashboard'];
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+const fixWords=q=>q.replace(/[a-z]{5,}/g,w=>{if(VOCAB.includes(w))return w;let best=w,d=w.length>=8?3:2;for(const v of VOCAB){const x=lev(w,v);if(x<d){d=x;best=v}}return best});
+const PERM={week:52/12,month:1,quarter:1/3,year:1/12};
+const STOPW=new Set('what with that have does this from your into vibling when where which there about would could should want need help how can the and for are you my do is it of to in on a i me use using get make work works way still just not dont don any some like'.split(' '));
+const stem=w=>w.length>4?w.replace(/(ing|es|s)$/,''):w;
+function faqSearch(q,min=1.4){const ws=q.split(/[^a-z0-9]+/).filter(w=>w.length>2&&!STOPW.has(w)).map(stem).filter(w=>!STOPW.has(w));if(!ws.length)return null;
+ let best=null,bs=0;for(const x of faqItems){const Q=x.q.toLowerCase(),A=x.a.toLowerCase();let s=0;for(const w of ws){if(Q.includes(w))s+=2;else if(A.includes(w))s+=1}s=s/Math.sqrt(ws.length);if(s>bs){bs=s;best=x}}return bs>=min?best:null}
 function answer(raw){
- const q=raw.toLowerCase().trim();let m;
+ const q=fixWords(raw.toLowerCase().trim());let m;
  if(/^(hi|hello|hey|yo)\b/.test(q))return{t:`Hi${prof.name?' '+prof.name:''}! Ask me what\u2019s due, or tell me to add or mark something.`};
  if(/^(undo|undo that|take that back)\b/.test(q)){window.TT?.undo();return{t:'Undone.'}}
  if(/\bdark\b/.test(q)&&!/\bwhat\b/.test(q)){setTheme('dark',true);return{t:'Switched to dark mode.'}}
@@ -3010,6 +3140,16 @@ function answer(raw){
    window.TT.act(t.id,a);const after=(window.TT.items()||[]).find(x=>x.id===t.id);
    const msg=a==='del'?`Deleted ${t.name}.`:a==='keep'?`${t.name} is now a subscription.`:a==='cancel'?`Marked ${t.name} as ${t.kind==='trial'?'cancelled':'stopped'}. Remember to cancel it on their site too.`:after?.status==='paid'?`Marked ${t.name} as paid.`:`Marked ${t.name} as paid. Next payment ${fmtD(after.end)}.`;
    return{t:msg,b:[['Undo',()=>window.TT.undo()]]}}}
+ // settings
+ if(/\b(settings?|preferences|options)\b/.test(q)){
+  if(isOwner&&/\b(admin|site|owner|repo|repository|google|client|passcode|publish|download links?)\b/.test(q)){admSec='settings';location.hash='#admin';return{t:'Opened Admin settings: your website address, GitHub repository, Google sign-in key and passcode.'}}
+  window.TTsettings?.();return{t:'Opened Settings: theme, reminders, notifications, your details and backups.'+(isOwner?' Your site settings are in Admin, under Settings.':''),b:isOwner?[['Admin settings',()=>{admSec='settings';location.hash='#admin'}]]:null}}
+ // calendar events
+ if(/^(please\s+)?(add|new|create|make|schedule)\b.*\b(event|appointment|meeting|birthday)\b/.test(q)){location.hash='#calendar';setTimeout(()=>window.TTcal?.newEvent(),150);return{t:'Opened a new event in the Calendar. Fill in the title and time, then Save.'}}
+ // forum
+ if(/\b(forum|community|report (a |an )?(bug|problem|issue)|found a bug|bug|contact|support|feedback|suggest\w*|feature request|idea for)\b/.test(q)){
+  const pre=/^(report a problem|report a bug|forum|open the forum|contact|support|feedback)$/.test(q)?'':raw;
+  return{t:'The Forum is where you can ask the community, report a problem or suggest an idea. Check the common answers there first.',b:[['Write a post',()=>{location.hash='#forum';setTimeout(()=>window.TTforum?.newPost(pre),150)}],['Open the Forum',go('#forum')]]}}
  // add
  if(/^(please\s+)?(add|track|new|create|log|remember)\b/.test(q)){
   const v=parseAdd(raw);
@@ -3021,6 +3161,31 @@ function answer(raw){
   return{t:`Added ${it.name}: ${KN[it.kind]}${it.price?', '+money(it.price)+(it.kind==='once'?'':' '+PW[it.per]):''}, ${it.kind==='trial'?'ends':it.kind==='once'?'due':'next payment'} ${fmtD(it.end)}.`,b:[['Undo',()=>window.TT.undo()],['Edit details',()=>window.TT.act(it.id,'edit')]]}}
  // questions about their money
  const items=(window.TT?.items()||[]).filter(t=>t.status==='active'),T=ymd(today());
+ const S=window.TTmoney?.summary?.(),toCF=['Open Cash flow',go('#cashflow')],ex=S?.sample?' (These are the example numbers. Press \u201cStart with my own numbers\u201d in Cash flow to use yours.)':'';
+ if(S&&/\b(cash ?flow|summary|overview|how am i doing|my financ\w*|financial|explain my money|where does my money go|left ?over|net)\b/.test(q)){
+  if(!S.income)return{t:`Add what comes in each month at the top of Cash flow and I can explain it. So far your regular costs are ${money(S.committed)} a month.`,b:[toCF]};
+  const parts=[[S.subs,'subscriptions'],[S.bills,'bills'],[S.loanPay,'loan payments'],[S.saving,'savings']].filter(x=>x[0]>0).map(x=>`${money(x[0])} on ${x[1]}`);
+  return{t:`Money in: ${money(S.income)} a month.\nRegular money out: ${money(S.committed)} (${Math.round(S.committed/S.income*100)}%)${parts.length?': '+parts.join(', '):''}.\n${S.left>=0?`Left over: ${money(S.left)} a month for everything else.`:`You\u2019re short by ${money(-S.left)} a month.`}${S.owed>0?`\nYou owe ${money(S.owed)}${S.never?', and at least one balance isn\u2019t shrinking.':`, debt-free around ${S.when}.`}`:''}${ex}`,b:[toCF]}}
+ if(S&&/\b(debt[- ]?free|pay (it |them |my \w+ )?off|paid off|debts?|loans?|credit cards?)\b/.test(q)&&!/^(please\s+)?(add|new|track|create)\b/.test(q)&&!/\bhow (do|can) i add\b/.test(q)){
+  if(!S.loans)return{t:'You haven\u2019t added any loans or cards. Add them in Cash flow to see your debt-free date and how to get there sooner.',b:[['Add a loan or card',()=>{location.hash='#cashflow';setTimeout(()=>document.getElementById('mAddLoan')?.click(),150)}]]};
+  if(S.owed<=0)return{t:'Everything you\u2019ve added is paid off.',b:[toCF]};
+  if(S.never)return{t:`${S.stuck.join(' and ')} won\u2019t get paid off at the current payment${S.stuck.length>1?'s':''}: the payment doesn\u2019t cover the interest, or there isn\u2019t one. Raise it in Cash flow.${ex}`,b:[toCF]};
+  return{t:`You owe ${money(S.owed)}. At your current payments you\u2019ll be debt-free in ${S.dur} (${S.when})${S.interest>=0.5?`, paying about ${money(Math.round(S.interest))} in interest`:''}.${S.hi?` Extra money saves the most on ${S.hi.name} (${S.hi.apr}% APR). Try the slider in Cash flow to see how much sooner you\u2019d finish.`:''}${ex}`,b:[toCF]}}
+ if(/\b(save money|saving money|save more|spend less|cut (back|costs?|down)|cheaper|reduce|lower my|what should i cancel|money tips?|tips?|advice|wasting)\b/.test(q)){
+  const subsL=items.filter(t=>t.kind==='sub'&&t.price).map(t=>({...t,mo:t.price*(PERM[t.per]??1)})).sort((a,b)=>b.mo-a.mo),tips=[];
+  const soon=items.filter(t=>t.kind==='trial'&&t.end>=T&&t.end<=ymd(addDays(14))).sort((a,b)=>a.end.localeCompare(b.end));
+  if(soon.length)tips.push(`Decide on ${soon.map(t=>t.name).join(', ')} before ${fmtD(soon[0].end)}. Cancelling trials you won\u2019t use avoids ${money(soon.reduce((s,t)=>s+(t.price||0),0))} in charges.`);
+  const VIDEO=/netflix|hulu|disney|\bmax\b|hbo|prime video|paramount|peacock|apple tv|youtube (premium|tv)|crunchyroll|discovery|starz|showtime|video streaming/i,MUSIC=/spotify|apple music|tidal|deezer|youtube music|amazon music|pandora|music streaming/i;
+  for(const[re,kind]of[[VIDEO,'video streaming services'],[MUSIC,'music services']]){const g=subsL.filter(t=>re.test(t.name));if(g.length>1){const tot=g.reduce((s,t)=>s+t.mo,0),top=Math.max(...g.map(t=>t.mo));tips.push(`You pay for ${g.length} ${kind} (${g.map(t=>t.name).join(', ')}): ${money(tot)} a month. Keeping one at a time and switching when you\u2019ve watched what you want could save about ${money(Math.round((tot-top)*12))} a year.`)}}
+  if(subsL[0])tips.push(`Your biggest subscription is ${subsL[0].name} at ${money(subsL[0].mo)} a month (${money(Math.round(subsL[0].mo*12))} a year). Ask: would you sign up again today?`);
+  if(S?.hi)tips.push(`Put spare money toward ${S.hi.name} first (${S.hi.apr}% APR). It saves the most interest.`);
+  if(S&&S.income&&S.left<0)tips.push(`Right now your regular costs are ${money(-S.left)} a month more than comes in, so start with the biggest ones.`);
+  if(!tips.length)tips.push('Add your subscriptions and bills in My payments, and your income in Cash flow, and I\u2019ll point out where you could save.');
+  return{t:'Ways you could save:\n'+tips.slice(0,4).map(x=>'\u2022 '+x).join('\n'),b:[['Open my payments',go('#trials','sub')],toCF]}}
+ if(/\b(biggest|largest|most expensive|costs? the most|highest)\b/.test(q)&&!/\b(rate|apr|interest)\b/.test(q)){
+  const rec=items.filter(t=>(t.kind==='sub'||t.kind==='bill')&&t.price).map(t=>({...t,mo:t.price*(PERM[t.per]??1)})).sort((a,b)=>b.mo-a.mo).slice(0,3);
+  if(!rec.length)return{t:'You don\u2019t have any subscriptions or bills yet.',b:[['Add one',()=>{location.hash='#trials';setTimeout(()=>window.TT?.openAdd(),100)}]]};
+  return{t:`Your biggest regular costs:\n${rec.map(t=>`\u2022 ${t.name}: ${money(t.mo)} a month (${money(Math.round(t.mo*12))} a year)`).join('\n')}`,b:[toCF]}}
  if(/\b(which|what|list|show|my)\b.*\btrials?\b/.test(q)&&!/\bhow\b/.test(q)){const tr=items.filter(t=>t.kind==='trial').sort((a,b)=>a.end.localeCompare(b.end));return{t:tr.length?`Your running trials:\n${listTxt(tr)}`:'No free trials running.',b:[['Show trials',go('#trials','trial')]]}}
  if(/\b(due|coming up|upcoming|next|this week|soon|owe)\b/.test(q)&&!/\bhow (do|can)\b/.test(q)){
   const wk=items.filter(t=>t.end>=T&&t.end<=ymd(addDays(7))).sort((a,b)=>a.end.localeCompare(b.end));
@@ -3031,14 +3196,15 @@ function answer(raw){
   return{t:`You\u2019re paying about ${money(s.monthly)} a month across ${subs.length} subscription${subs.length===1?'':'s'} and bill${subs.length===1?'':'s'}.${s.saved?` Cancelling has saved you ${money(s.saved)} a month.`:''}`,b:[['See subscriptions',go('#trials','sub')]]}}
  if(/\b(saved|saving)\b/.test(q)){const s=window.TT.stats();return{t:s.saved?`You\u2019ve saved ${money(s.saved)} a month by cancelling.`:'Nothing saved yet. Cancel a trial or subscription and mark it here to start counting.'}}
  // navigation
- const nav=[[/\b(money|budget|loans?|debts?|savings?|income|interest|apr)\b/,'Money',go('#money')],[/\b(about|info|what is this)\b/,'About page',go('#about')],[/\b(setup|set up|onboard|get started|profile|my name)\b/,'Setup',()=>{window.TTstartSetup();location.hash='#start'}],[/\b(plan|plans|pro|upgrade|pricing|price of pro|unlock|limit)\b/,'Plans',openPay],[/\b(code|source)\b/,'Code',()=>{admSec='code';location.hash='#admin'}],[/\b(admin|owner|dashboard settings)\b/,'Admin',()=>{location.hash='#admin'}],[/\b(help|faq|questions)\b/,'Help',go('#help')],[/\b(get the app|download|install|desktop app|windows|mac app|ipad app)\b/,'Get the app',go('#get')],[/\b(sync|google calendar)\b/,'Calendar sync',()=>{location.hash='#calendar';setTimeout(()=>window.TTcal?.sync(),150)}],[/\b(subscriptions?|subs)\b/,'Subscriptions',go('#trials','sub')],[/\b(bills?)\b/,'Bills',go('#trials','bill')],[/\b(trials?)\b/,'Trials',go('#trials','trial')],[/\b(done|history|cancelled|paid ones|archive)\b/,'Done',go('#trials','done')],[/\b(calendar|schedule|events?)\b/,'Calendar',go('#calendar')],[/\b(ics|phone reminder|remind)/,'',null],[/\b(payments?|home|dashboard|list|main)\b/,'My payments',go('#trials','all')]];
+ const nav=[[/\b(cash ?flow|money|budget|loans?|debts?|savings?|income|interest|apr)\b/,'Cash flow',go('#cashflow')],[/\b(settings?|preferences)\b/,'Settings',()=>window.TTsettings?.()],[/\b(forum|community)\b/,'Forum',go('#forum')],[/\b(about|info|what is this)\b/,'About page',go('#about')],[/\b(setup|set up|onboard|get started|profile|my name)\b/,'Setup',()=>{window.TTstartSetup();location.hash='#start'}],[/\b(plan|plans|pro|upgrade|pricing|price of pro|unlock|limit)\b/,'Plans',openPay],[/\b(code|source)\b/,'Code',()=>{admSec='code';location.hash='#admin'}],[/\b(admin|owner|dashboard settings)\b/,'Admin',()=>{location.hash='#admin'}],[/\b(help|faq|questions)\b/,'Forum',go('#forum')],[/\b(get the app|download|install|desktop app|windows|mac app|ipad app)\b/,'Get the app',go('#get')],[/\b(sync|google calendar)\b/,'Calendar sync',()=>{location.hash='#calendar';setTimeout(()=>window.TTcal?.sync(),150)}],[/\b(subscriptions?|subs)\b/,'Subscriptions',go('#trials','sub')],[/\b(bills?)\b/,'Bills',go('#trials','bill')],[/\b(trials?)\b/,'Trials',go('#trials','trial')],[/\b(done|history|cancelled|paid ones|archive)\b/,'Done',go('#trials','done')],[/\b(calendar|schedule|events?)\b/,'Calendar',go('#calendar')],[/\b(ics|phone reminder|remind)/,'',null],[/\b(payments?|home|dashboard|list|main)\b/,'My payments',go('#trials','all')]];
  const how=/\b(how|can|where|what does|help|why)\b/.test(q);
  if(!how&&/\b(go|open|show|take me|view|see|navigate|switch)\b/.test(q)){for(const[re,l,f]of nav)if(f&&re.test(q)&&((l!=='Code'&&l!=='Admin')||isOwner)){f();return{t:`Opened ${l}.`}}}
  // how-to answers
- const FAQ=[[/cancel.*(for me|automatic|myself)|can it cancel|does it cancel/,'I can\u2019t cancel things on other companies\u2019 sites. Save the cancel page link when you add a payment and it\u2019s one tap away, then mark it cancelled here.',[['Open my payments',go('#trials','all')]]],
+ const FAQ=[[/\bwhat(\u2019s|'s| is| does)? (is )?(vibling|this app|this site|this)\b( for| do)?|\bwhat.*\bvibling\b.*\bfor\b/,'Vibling keeps every free trial, subscription and bill in one list and warns you before each one charges you, so you can cancel what you don\u2019t want in time. Cash flow then shows where your money goes, what you owe and when you\u2019ll reach your goals, in plain words.',[['About Vibling',go('#about')],['My payments',go('#trials','all')]]],
+  [/cancel.*(for me|automatic|myself)|can it cancel|does it cancel/,'I can\u2019t cancel things on other companies\u2019 sites. Save the cancel page link when you add a payment and it\u2019s one tap away, then mark it cancelled here.',[['Open my payments',go('#trials','all')]]],
   [/\b(sync|synch|google calendar|mac calendar|apple calendar|outlook|icloud|import|\.?ics)\b/,'In the Calendar tab, press Sync. Connect Google Calendar to see your Google events in Vibling and send your events and payments to Google. For Mac Calendar, add the same Google account on your Mac, or download the calendar file. For Outlook, download the calendar file and open it.',[['Open Sync',()=>{location.hash='#calendar';setTimeout(()=>window.TTcal?.sync(),150)}]]],
-  [/\b(download|install|windows|mac ?app|macos|desktop app|ipad|tablet|home screen)\b/,'Open Get the app. On Windows 11 or a Mac, download the Vibling app or press Install in Chrome or Edge. On an iPad or iPhone, open it in Safari, tap Share, then Add to Home Screen.',[['Get the app',go('#get')]]],
-  [/\b(faq|help page|questions)\b/,'The Help page answers the common questions, and you can search it.',[['Open Help',go('#help')]]],
+  [/\b(download|install|windows|mac ?app|macos|desktop app|ipad|tablet|home screen|android|chromebook|get the app)\b/,'Open Get the app. On Windows 11 or a Mac, download the Vibling app or press Install in Chrome or Edge. On an iPad or iPhone, open it in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome, tap the \u22ee menu, then Install app.',[['Get the app',go('#get')]]],
+  [/\b(faq|help page|questions)\b/,'The Forum has common answers you can search, and you can post your own question there.',[['Open the Forum',go('#forum')]]],
   [/\b(event|appointment|meeting|schedule)\b|calendar (tab|app|view)|(day|week|month|year) view/,'Open the Calendar tab. Double-click a day or a time to add an event, drag anything to move it, and use Day, Week, Month and Year at the top. The checkboxes on the left show or hide each calendar, and your trials, subscriptions and bills appear there too.',[['Open the calendar',go('#calendar')],['New event',()=>{location.hash='#calendar';setTimeout(()=>window.TTcal?.newEvent(),120)}]]],
   [/\b(add|new|track)\b/,'Press \u201c+ Add\u201d on My payments and pick Free trial, Subscription, Bill or One-time. Or just tell me, e.g. \u201cadd gym $30 monthly on the 1st\u201d.',[['Add one now',()=>{location.hash='#trials';setTimeout(()=>window.TT?.openAdd(),100)}]]],
   [/\b(calendar|phone|ics|remind|alarm|notif)/,'Press \u201cAdd all to my calendar\u201d. It saves a calendar file; open it and your phone alerts you before each payment. Repeating payments repeat in your calendar too.',[['Add all to my calendar',()=>{location.hash='#trials';setTimeout(()=>window.TT?.exportAll(),100)}]]],
@@ -3048,16 +3214,18 @@ function answer(raw){
   [/\b(edit|change|delete|remove)\b/,'Every payment has Edit and Delete buttons, and Undo appears after any change.',[['Open my payments',go('#trials','all')]]],
   [/\b(private|data|who can see|secure|safe)\b/,'Your list is saved on this device only. It isn\u2019t sent to a server, so nobody else can see it. To move it to another device, use Back up and Restore in My payments.',null],
   [/\b(dark|light|theme)\b/,'Use the round sun/moon button in the top bar, or tell me \u201cdark mode\u201d.',null]];
+ const strong=how?faqSearch(q,2.5):null;if(strong)return{t:strong.a,b:[['More in the Forum',go('#forum')]]};
  for(const[re,t,b]of FAQ)if(re.test(q))return{t:typeof t==='function'?t():t,b};
+ const hit=faqSearch(q);if(hit)return{t:hit.a,b:[['More in the Forum',go('#forum')]]};
  for(const[re,l,f]of nav)if(f&&re.test(q)&&((l!=='Code'&&l!=='Admin')||isOwner))return{t:`Here\u2019s ${l}.`,b:[[`Open ${l}`,f]]};
- return{t:'I can:\n• add payments (\u201cadd rent $1200 monthly on the 1st\u201d)\n• mark them (\u201cmark music streaming paid\u201d)\n• answer \u201cwhat\u2019s due this week?\u201d or \u201chow much do I spend a month?\u201d\n• take you places (\u201cshow subscriptions\u201d, \u201copen plans\u201d)'}}
+ return{t:'I\u2019m not sure about that one. I can:\n\u2022 add payments (\u201cadd rent $1200 monthly on the 1st\u201d)\n\u2022 mark them (\u201cmark music streaming paid\u201d)\n\u2022 answer \u201cwhat\u2019s due this week?\u201d, \u201cexplain my cash flow\u201d or \u201chow can I save money?\u201d\n\u2022 take you places (\u201copen settings\u201d, \u201cshow subscriptions\u201d)\nOr ask people in the Forum.',b:[['Ask in the Forum',()=>{location.hash='#forum';setTimeout(()=>window.TTforum?.newPost(raw),150)}]]}}
 function ask(q){bubble('u',q);let r;try{r=answer(q)}catch(e){r={t:'Something went wrong there. Try saying it another way.'}}bubble('a',r.t,r.b)}
 
 /* routing for setup + storage */
 function route(){const h=location.hash;
  if(h==='#code'){admSec='code';location.replace('#admin');return}
- $('#v-start').hidden=h!=='#start';$('#v-help').hidden=h!=='#help';$('#v-get').hidden=h!=='#get';$('#v-admin').hidden=h!=='#admin';
- if(h==='#help')renderHelp();if(h==='#get')renderGet();if(h==='#admin')renderAdmin()}
+ $('#v-start').hidden=h!=='#start';$('#v-help').hidden=h!=='#forum';$('#v-get').hidden=h!=='#get';$('#v-admin').hidden=h!=='#admin';
+ if(h==='#forum'){renderHelp();fLoad()}if(h==='#get')renderGet();if(h==='#admin')renderAdmin()}
 let codeLoaded=false,ownerKnown=false;
 async function loadCode(){if(codeLoaded)return;codeLoaded=true;let txt='';
  try{const r=await fetch('index.html',{cache:'no-store'});if(r.ok)txt=await r.text()}catch(e){}
@@ -3082,13 +3250,13 @@ function renderNotice(){const n=cfg.notice,el=$('#notice');el.hidden=!(n.on&&n.t
 $('#noticeX').onclick=()=>{put('noticeX','n:'+cfg.notice.text);$('#notice').hidden=true};
 
 /* ===== help questions ===== */
-const FAQ_CATS={start:'Getting started',money:'Money',cal:'Calendar and sync',pay:'Plans and payments',apps:'Apps and devices',privacy:'Privacy and data'};
+const FAQ_CATS={start:'Getting started',money:'Cash flow',cal:'Calendar and sync',pay:'Plans and payments',apps:'Apps and devices',privacy:'Privacy and data'};
 const DEF_FAQ=[
  {c:'start',q:'What is Vibling for?',a:'It keeps every free trial, subscription and bill in one list and warns you before each one charges you, so you can cancel what you don\u2019t want in time.'},
  {c:'start',q:'How do I add a trial, subscription or bill?',a:'Open My payments and press + Add. Pick the type, enter the date, the price and the cancel or pay link, then Save. You can also tell the guide, for example \u201cadd gym $30 monthly on the 1st\u201d.'},
  {c:'start',q:'How do I find the page to cancel something?',a:'When you add a trial or subscription, Vibling finds the cancel page for that website. Press Cancel page on it. If it isn\u2019t the right page, use Other results.'},
  {c:'start',q:'Can Vibling cancel things for me?',a:'No. It can\u2019t sign in to other companies\u2019 websites. It gets you to the right page in one tap, and you mark it cancelled when you\u2019re done.'},
- {c:'money',q:'What does the Money tab do?',a:'It adds up what you pay each month from My payments, plus any loans and savings goals you enter, and compares it with what comes in. It shows where your money goes, the next 12 months of payments, your biggest regular costs, when you\u2019ll be debt-free and when you\u2019ll reach each goal, all explained in plain sentences.'},
+ {c:'money',q:'What does Cash flow do?',a:'It adds up what you pay each month from My payments, plus any loans and savings goals you enter, and compares it with what comes in. It shows where your money goes, the next 12 months of payments, your biggest regular costs, when you\u2019ll be debt-free and when you\u2019ll reach each goal, all explained in plain sentences.'},
  {c:'money',q:'How does the debt payoff planner work?',a:'Add each loan or card with what you owe, its interest rate (APR) and your monthly payment. Vibling works out each month\u2019s interest to find your debt-free date. Slide Extra each month to see how much sooner you\u2019d finish and how much interest you\u2019d save; the extra goes to the highest rate first. It\u2019s an estimate, not financial advice.'},
  {c:'cal',q:'How do I use the Calendar tab?',a:'Switch between Day, Week, Month and Year at the top. Double-click a day or a time to add an event, click anything to see it, and drag to move it. On a phone or iPad, tap an event and use Move to. The boxes on the left show or hide each calendar.'},
  {c:'cal',q:'How do I sync with Google Calendar?',a:'In the Calendar tab, press Sync, then Connect next to Google Calendar. Sign in with your Google account and choose Allow. Your Google events appear in Vibling, and you can copy your events and payments to Google.'},
@@ -3100,6 +3268,7 @@ const DEF_FAQ=[
  {c:'pay',q:'How do I cancel a paid plan?',a:'Use the link in your Stripe receipt email to manage or cancel your subscription. Your list stays; you go back to the free plan\u2019s trial limit.'},
  {c:'apps',q:'Is there an app for Windows or Mac?',a:'Yes. Open Get the app and download Vibling for Windows 11 or macOS. You can also install it straight from Chrome or Edge with the Install button. Either way it gets its own window, icon and notifications, and works offline.'},
  {c:'apps',q:'Can I use it on my iPad or iPhone?',a:'Yes. Open the link in Safari, tap Share, then Add to Home Screen. On iPad the Share button is at the top right. It then opens full screen from its own icon, works offline, and can send notifications (iPadOS 16.4 or later). The layout adapts to touch, and the calendar keeps its sidebar in landscape.'},
+ {c:'apps',q:'Can I use it on Android?',a:'Yes. Open Vibling in Chrome, tap the \u22ee menu at the top right, then Install app (or Add to Home screen). It gets its own icon, works offline and can send notifications.'},
  {c:'privacy',q:'Where is my list stored?',a:'On this device only. Vibling has no server and no accounts, so the people who make it can\u2019t see your list. To move it to another device, open My payments, press Back up, then Restore on the other device.'},
  {c:'privacy',q:'How do I delete my data?',a:'Delete payments and events with their Delete buttons. To remove everything kept in this browser, clear this site\u2019s data in your browser settings.'}];
 const normFaq=v=>Array.isArray(v)?v.filter(x=>x&&x.q&&x.a).slice(0,80).map(x=>({c:x.c in FAQ_CATS?x.c:'start',q:String(x.q).slice(0,160),a:String(x.a).slice(0,1500)})):null;
@@ -3111,8 +3280,82 @@ function renderHelp(){const q=$('#hQ').value.trim().toLowerCase(),used=[...new S
  const order=Object.keys(FAQ_CATS),words=q.split(/\s+/).filter(Boolean),list=[...faqItems].sort((x,y)=>hCat==='all'&&!q?order.indexOf(x.c)-order.indexOf(y.c):0).filter(x=>(hCat==='all'||x.c===hCat)&&words.every(w=>(x.q+' '+x.a).toLowerCase().includes(w)));
  let h='',last='';for(const x of list){if(hCat==='all'&&!q&&x.c!==last){h+=`<h2 class="hcat">${esc(FAQ_CATS[x.c])}</h2>`;last=x.c}h+=`<details class="hq"${words.length&&list.length<=3?' open':''}><summary>${esc(x.q)}</summary><div><p>${linkify(x.a)}</p></div></details>`}
  $('#hList').innerHTML=h;$('#hNone').hidden=!!list.length;$('#hEdit').hidden=!isOwner||document.body.classList.contains('asvisitor')}
-$('#hQ').addEventListener('input',renderHelp);
+$('#hQ').addEventListener('input',()=>{renderHelp();renderForum()});
 $('#hCats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;hCat=b.dataset.cat;renderHelp()});
+/* ===== forum: posts are GitHub issues labelled "forum" in the site's repository, read without signing in ===== */
+const F={list:null,t:0,err:'',type:'all',loading:false};
+const FTYPE={question:'Question',problem:'Problem',idea:'Idea'},FTPL={question:'forum-question.yml',problem:'forum-problem.yml',idea:'forum-idea.yml'};
+const fType=i=>{const L=(i.labels||[]).map(l=>String(l.name||'').toLowerCase());return L.includes('bug')||L.includes('problem')||/^\s*\[problem\]/i.test(i.title)?'problem':L.includes('enhancement')||L.includes('idea')||/^\s*\[idea\]/i.test(i.title)?'idea':'question'};
+const fTitle=t=>String(t||'').replace(/^\s*\[(question|problem|idea)\]\s*/i,'').slice(0,200)||'(no title)';
+const ago=v=>{const d=(Date.now()-new Date(v))/1000;return d<90?'just now':d<3600?Math.round(d/60)+' min ago':d<86400?Math.round(d/3600)+' h ago':d<86400*30?Math.round(d/86400)+' d ago':new Date(v).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+const TEAM=a=>['OWNER','MEMBER','COLLABORATOR'].includes(a);
+function fBody(md){md=String(md||'').replace(/\r/g,'').slice(0,8000);if(!/^###\s/m.test(md))return md.trim()?`<p>${linkify(md.trim())}</p>`:'';
+ return md.split(/^###\s+/m).filter(x=>x.trim()).map(p=>{const i=p.indexOf('\n'),h=(i<0?p:p.slice(0,i)).trim(),b=i<0?'':p.slice(i+1).trim();if(!b||b==='_No response_')return'';return(/^details$/i.test(h)?'':`<h4>${esc(h)}</h4>`)+`<p>${linkify(b)}</p>`}).join('')}
+const fErrTxt=()=>F.err==='busy'?'The forum is busy right now. Try again in a few minutes.':F.err==='offline'?'You\u2019re offline. Posts load when you\u2019re back online.':F.err==='missing'?'The forum couldn\u2019t be found. The owner should check the repository in Admin, then Settings.':'Posts couldn\u2019t load just now. Press Refresh to try again.';
+async function fLoad(force){const repo=cfg.repo;if(!repo){F.err='norepo';renderForum();return}
+ if(!F.list){try{const c=JSON.parse(sessionStorage.getItem('vibling.forum')||'null');if(c&&c.repo===repo&&Array.isArray(c.list)){F.list=c.list;F.t=c.t}}catch(e){}}
+ if(!force&&F.list&&Date.now()-F.t<120000){renderForum();return}
+ F.loading=true;renderForum();
+ try{const r=await fetch(`https://api.github.com/repos/${repo}/issues?labels=forum&state=all&per_page=50&sort=updated`,{headers:{Accept:'application/vnd.github+json'}});
+  if(r.status===403||r.status===429)throw{code:'busy'};if(r.status===404||r.status===410)throw{code:'missing'};if(!r.ok)throw{code:'http'};
+  const js=await r.json();F.list=(Array.isArray(js)?js:[]).filter(i=>!i.pull_request).map(i=>({n:i.number,title:fTitle(i.title),type:fType(i),state:i.state,user:String(i.user?.login||'someone'),team:TEAM(i.author_association),c:+i.comments||0,at:i.created_at,body:String(i.body||'').slice(0,8000),url:/^https:\/\/github\.com\//.test(i.html_url)?i.html_url:`https://github.com/${repo}/issues`}));
+  F.t=Date.now();F.err='';try{sessionStorage.setItem('vibling.forum',JSON.stringify({repo,t:F.t,list:F.list}))}catch(e){}}
+ catch(e){F.err=e?.code||(navigator.onLine===false?'offline':'http')}
+ F.loading=false;renderForum()}
+function renderForum(){const el=$('#fList');if(!el)return;const words=$('#hQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ $('#fChips').innerHTML=['all','question','problem','idea','solved'].map(k=>`<button type="button" data-ft="${k}" aria-pressed="${F.type===k}">${k==='all'?'All':k==='solved'?'Solved':FTYPE[k]+'s'}</button>`).join('');
+ if(F.err==='norepo'){el.innerHTML=`<p class="mempty">The forum isn\u2019t switched on yet.${isOwner?' Add your GitHub repository in <a href="#admin" data-sec="settings">Admin, then Settings</a>, and publish.':' Meanwhile, the common answers below and the guide in the corner can help.'}</p>`;return}
+ if(!F.list){el.innerHTML=`<p class="mempty">${F.loading?'Loading posts\u2026':esc(fErrTxt())}</p>`;return}
+ const L=F.list.filter(i=>F.type==='all'||(F.type==='solved'?i.state==='closed':i.type===F.type)).filter(i=>words.every(w=>(i.title+' '+i.body).toLowerCase().includes(w)));
+ el.innerHTML=(F.err?`<p class="hint">${esc(fErrTxt())} Showing posts saved earlier.</p>`:'')+(L.length?`<ul class="fposts">${L.map(i=>`<li><button type="button" class="fpost" data-fn="${i.n}"><span class="ftag t-${i.type}">${FTYPE[i.type]}</span><span class="ft"><b>${esc(i.title)}</b><small>${esc(i.user)}${i.team?' \u00b7 Vibling team':''} \u00b7 ${esc(ago(i.at))}</small></span><span class="fstat">${i.state==='closed'?'<em class="fsolved">Solved</em>':''}<span class="frc">${i.c} ${i.c===1?'reply':'replies'}</span></span></button></li>`).join('')}</ul>`:`<p class="mempty">${F.list.length?'No posts match.':'No posts yet. Be the first: press New post.'}</p>`)}
+async function fOpen(n){const i=F.list?.find(x=>x.n===n);if(!i)return;
+ const tag=$('#fDlgTag');tag.className='ftag t-'+i.type;tag.textContent=FTYPE[i.type]+(i.state==='closed'?' \u00b7 Solved':'');$('#fDlgT').textContent=i.title;$('#fDlgMeta').textContent=`${i.user}${i.team?' (Vibling team)':''} \u00b7 ${ago(i.at)}`;
+ $('#fDlgBody').innerHTML=fBody(i.body)||'<p class="hint">No details.</p>';$('#fReply').href=i.url;$('#fReplies').innerHTML=`<p class="hint">${i.c?'Loading replies\u2026':'No replies yet. Be the first to help.'}</p>`;$('#fDlg').showModal();
+ if(!i.c||!cfg.repo)return;
+ try{const r=await fetch(`https://api.github.com/repos/${cfg.repo}/issues/${i.n}/comments?per_page=100`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw 0;const cs=await r.json();
+  $('#fReplies').innerHTML=cs.map(c=>`<div class="frep${TEAM(c.author_association)?' team':''}"><p class="fmeta"><b>${esc(c.user?.login||'someone')}</b>${TEAM(c.author_association)?' <span class="ftag t-team">Vibling team</span>':''} \u00b7 ${esc(ago(c.created_at))}</p><div class="fbody"><p>${linkify(String(c.body||'').slice(0,6000))}</p></div></div>`).join('')||'<p class="hint">No replies yet.</p>'}
+ catch(e){$('#fReplies').innerHTML=`<p class="hint">Replies couldn\u2019t load. <a href="${esc(i.url)}" target="_blank" rel="noopener">Read them on GitHub</a>.</p>`}}
+const devInfo=()=>{const br=/Edg\//.test(UA)?'Edge':/OPR\//.test(UA)?'Opera':/Firefox\//.test(UA)?'Firefox':/Chrome\//.test(UA)?'Chrome':/Safari\//.test(UA)?'Safari':'another browser';
+ return`${isIPad?'iPad':isIPhone?'iPhone':isAndroid?'Android':isWin?'Windows':isMac?'Mac':'other device'}, ${window.viblingDesktop?'Vibling desktop app':br+(VB.standalone()?' (installed app)':'')}, ${innerWidth}\u00d7${innerHeight}`};
+function fMatch(){const el=$('#fnMatch'),ws=$('#fnTitle').value.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>3&&!STOPW.has(w)).map(stem).filter(w=>!STOPW.has(w));if(!ws.length){el.hidden=true;return}
+ const sc=x=>ws.reduce((s,w)=>s+(x.q.toLowerCase().includes(w)?2:x.a.toLowerCase().includes(w)?1:0),0);
+ const ans=faqItems.map(x=>[sc(x),x]).filter(x=>x[0]>=2).sort((a,b)=>b[0]-a[0]).slice(0,2),posts=(F.list||[]).map(i=>[ws.reduce((s,w)=>s+(i.title.toLowerCase().includes(w)?1:0),0),i]).filter(x=>x[0]>=1).sort((a,b)=>b[0]-a[0]).slice(0,3);
+ if(!ans.length&&!posts.length){el.hidden=true;return}
+ el.hidden=false;el.innerHTML='<b>These might already answer it</b>'+ans.map(([,x])=>`<details><summary>${esc(x.q)}</summary><p>${linkify(x.a)}</p></details>`).join('')+posts.map(([,i])=>`<button type="button" class="flink" data-fn="${i.n}">${esc(i.title)}<small>${i.c} ${i.c===1?'reply':'replies'}</small></button>`).join('')}
+let fmT;$('#fnTitle').addEventListener('input',()=>{clearTimeout(fmT);fmT=setTimeout(fMatch,200)});
+function fNewPost(pre){$('#fnTitle').value=String(pre||'').slice(0,120);$('#fnBody').value='';$('#fnMsg').textContent=cfg.repo?'':'The forum isn\u2019t switched on yet, so posts can\u2019t be sent.';fMatch();$('#fNew').showModal();$('#fnTitle').focus()}
+$('#fNewForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#fnTitle').value.trim(),b=$('#fnBody').value.trim(),k=$('#fNewForm input[name=ftype]:checked')?.value||'question',msg=$('#fnMsg');
+ if(!cfg.repo){msg.textContent='The forum isn\u2019t switched on yet, so posts can\u2019t be sent.';return}
+ if(t.length<5){msg.textContent='Give your post a short title (at least 5 characters).';$('#fnTitle').focus();return}
+ const u=`https://github.com/${cfg.repo}/issues/new?template=${FTPL[k]}&title=${encodeURIComponent('['+FTYPE[k]+'] '+t)}&details=${encodeURIComponent(b)}`+($('#fnDev').checked?`&device=${encodeURIComponent(devInfo())}`:'');
+ window.open(u,'_blank','noopener');msg.textContent='GitHub opened in a new tab. Sign in or make a free account, then press Create. Come back and press Refresh to see your post.';F.t=0});
+$('#fNewBtn').onclick=()=>fNewPost($('#hQ').value.trim());
+$('#fRefresh').onclick=()=>fLoad(true);
+$('#fChips').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(b){F.type=b.dataset.ft;renderForum()}});
+$('#fList').addEventListener('click',e=>{const b=e.target.closest('[data-fn]');if(b)fOpen(+b.dataset.fn)});
+$('#fnMatch').addEventListener('click',e=>{const b=e.target.closest('[data-fn]');if(b){$('#fNew').close();fOpen(+b.dataset.fn)}});
+window.TTforum={newPost:fNewPost,load:fLoad};
+
+/* ===== settings: everything a person can change, in one place ===== */
+function renderSettings(){const mode=window.TTtheme.mode?.()||'system';$$('#setDlg [data-thm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.thm===mode));
+ $('#setRem').value=String(prof.remind||3);if(!$('#setRem').value)$('#setRem').value='3';
+ $('#setWho').textContent=prof.name?`${prof.name}${prof.email?' \u00b7 '+prof.email:''}`:'Your name and email';
+ const A=$('#setNotA');A.innerHTML='';VB.use('notify').then(n=>{if(!n){$('#setNotT').textContent=isIPad||isIPhone?'Notifications: add Vibling to your Home Screen first':'Notifications aren\u2019t available in this browser';return}
+  const st=n.state();$('#setNotT').textContent=st==='granted'?'Notifications are on':st==='denied'?'Notifications are blocked in your browser settings':'Notifications are off';
+  if(st==='default'){A.innerHTML='<button class="btn sm" type="button" id="setNot">Turn on</button>';$('#setNot').onclick=async()=>{await n.request();window.TTdesk?.();renderSettings()}}}).catch(()=>{});
+ const O=$('#setOwner');O.innerHTML=isOwner&&!preview?`<h3>Owner</h3><p class="hint">Only you see this.</p><div class="acts"><a class="btn sm pri" href="#admin" data-sec="settings" data-close>Site settings</a><a class="btn sm" href="#admin" data-sec="publish" data-close>Publish</a><button class="btn sm" type="button" data-go="editAbout" data-close>Edit the About page</button><button class="btn sm" type="button" data-go="editTrials" data-close>Customize My payments</button></div>`:
+  `<h3>Owner</h3><p class="hint">Run this site? <a href="#admin" data-close>Sign in as the owner</a> to change it.</p>`}
+function openSettings(){renderSettings();$('#setMsg').textContent='';if(!$('#setDlg').open)$('#setDlg').showModal()}
+window.TTsettings=openSettings;
+$('#setBtn').onclick=openSettings;
+$('#setDlg').addEventListener('click',e=>{const t=e.target.closest('[data-thm]');if(t){setTheme(t.dataset.thm,true);renderSettings()}
+ const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='editAbout')window.TTpage?.edit(true);else{location.hash='#trials';setTimeout(()=>{if(!document.body.classList.contains('editing'))$('#trCustomizeBtn')?.click()},150)}}});
+$('#setRem').onchange=()=>{saveProf({remind:+$('#setRem').value});$('#setMsg').textContent='Saved. New payments use this reminder.'};
+$('#setProf').onclick=()=>{$('#setDlg').close();window.TTstartSetup();location.hash='#start'};
+$('#setTour').onclick=()=>{$('#setDlg').close();window.TTstartSetup();location.hash='#start'};
+$('#setBk').onclick=async()=>{await $('#myBk').onclick?.();$('#setMsg').textContent=$('#myBkMsg')?.textContent||'Backup saved.'};
+$('#setRs').onclick=()=>$('#myRs').click();
+$('#setCk').onclick=()=>{$('#setDlg').close();showCookies()};
 $('#hAsk').onclick=()=>{const g=$('#gBtn');if(g&&$('#guide')?.hidden!==false)g.click();setTimeout(()=>$('#gIn')?.focus(),80)};
 
 /* ===== get the app ===== */
@@ -3160,7 +3403,7 @@ $('#lkForm').onsubmit=async e=>{e.preventDefault();const c=$('#lkCode').value.tr
  if(await VB.owner.unlock(c)){location.reload()}else{m.textContent='That passcode isn\u2019t right.';$('#lkCode').select()}};
 try{const v=sessionStorage.getItem('vibling.admSec');if(v){admSec=v;sessionStorage.removeItem('vibling.admSec')}}catch(e){}
 /* publish */
-const PUB_NAMES={info:'About page',config:'settings, plans and announcement',faq:'help questions'};
+const PUB_NAMES={info:'About page',config:'settings, plans and announcement',faq:'common answers',trinfo:'My payments page look'};
 function renderPubBar(){const un=VB.owner.unpublished();$('#pubDot').hidden=!un.length;$('#adminTab').classList.toggle('dot',!!un.length&&isOwner&&!preview);
  const b=$('#pubBar');b.hidden=!un.length||admSec==='publish';$('#pubBarT').textContent=un.length?`Not live yet: ${un.map(k=>PUB_NAMES[k]).join(', ')}.`:''}
 addEventListener('vibling:draft',()=>{if(isOwner){renderPubBar();if(admSec==='publish'&&!$('#v-admin').hidden)admPublish()}});
@@ -3188,7 +3431,7 @@ $('#stLock').onclick=()=>{VB.owner.lock();location.hash='#about';location.reload
 $('.admnav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;admSec=b.dataset.sec;renderAdmin();$('.admmain').scrollIntoView({block:'nearest'})});
 $('#pubBar').addEventListener('click',e=>{if(e.target.closest('[data-sec]')){admSec='publish';renderAdmin()}});
 function admOverview(){const paid=PAID.filter(x=>cfg.plans[x.id]?.url).length,n=cfg.notice;
- const cards=[['payments','Payments',`${paid} of ${PAID.length} plans can take payments`,paid?'':'Connect Stripe'],['page','About page',`${vers.length} saved version${vers.length===1?'':'s'}`,'Edit the page'],['faq','Help questions',`${faqItems.length} questions on the Help page`,'Edit questions'],
+ const cards=[['payments','Payments',`${paid} of ${PAID.length} plans can take payments`,paid?'':'Connect Stripe'],['page','About page',`${vers.length} saved version${vers.length===1?'':'s'}`,'Edit the page'],['faq','Common answers',`${faqItems.length} answers in the Forum`,'Edit questions'],
   ['notice','Announcement',n.on&&n.text?'Showing: \u201c'+n.text+'\u201d':'Off','Write one'],['payments','Free plan',`${cfg.freeLimit} running trial${cfg.freeLimit===1?'':'s'} before a plan is needed`,'Change the limit'],['code','Code','View, copy or download the page code','Open code'],['publish','Publish',VB.owner.unpublished().length?'Changes waiting to go live':'Everything is live','Publish'],['settings','Settings',cfg.google.clientId?'Google sign-in is set up':'Google sign-in not set up yet','Open settings']];
  $('#admCards').innerHTML=cards.map(([s,t,v,a])=>`<button type="button" class="admcard" data-sec="${s}"><span>${esc(t)}</span><b>${esc(v)}</b><i>${esc(a)} \u203a</i></button>`).join('')}
 $('#admCards').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;admSec=b.dataset.sec;renderAdmin()});
@@ -3253,7 +3496,7 @@ async function setup(){
  ownerKnown=true;$('#adminTab').hidden=!isOwner;route();
  applyProf();badge();
  if(!d)return;db=d;cfgRef=d.doc('site/config');
- cfgRef.onSnapshot(s=>{if(s.exists){const c=s.data()||{};cfg=normCfg(c);put('config',JSON.stringify(cfg));applyCfg()}},()=>{});
+ cfgRef.onSnapshot(s=>{if(s.exists){const c=s.data()||{};const had=cfg.repo;cfg=normCfg(c);put('config',JSON.stringify(cfg));applyCfg();if(location.hash==='#forum'&&cfg.repo!==had){F.err='';fLoad(true)}}},()=>{});
  faqRef=d.doc('site/faq');faqRef.onSnapshot(s=>{if(s.exists){const it=normFaq(s.data()?.items);if(it&&it.length){faqItems=it;put('faq',JSON.stringify(it));if(!$('#v-help').hidden)renderHelp()}}},()=>{});
  if(isOwner){verRef=d.doc('site/versions');verRef.onSnapshot(s=>{if(s.exists){vers=normVers(s.data()?.list);put('versions',JSON.stringify(vers));if(!$('#v-admin').hidden&&admSec==='page')renderVersions()}},()=>{})}
  try{const id=await u?.id();if(id){profRef=d.doc('data/users/'+id+'/profile');const p=await profRef.get();
@@ -3274,8 +3517,8 @@ const $m=n=>(Math.abs(n)>=1000?cur0:cur2).format(n||0),$r=n=>cur0.format(Math.ro
 const pct=(a,b)=>b>0?Math.round(a/b*100):0;
 const T0=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)};
 const monthName=(i,o={month:'short'})=>{const d=T0();d.setMonth(d.getMonth()+i);return d.toLocaleDateString(undefined,o)};
-const whenIn=m=>{const d=T0();d.setMonth(d.getMonth()+m);return d.toLocaleDateString(undefined,{month:'long',year:'numeric'})};
-const dur=m=>m<12?`${m} month${m===1?'':'s'}`:m%12===0?`${m/12} year${m===12?'':'s'}`:`${Math.floor(m/12)} year${m<24?'':'s'} and ${m%12} month${m%12===1?'':'s'}`;
+const whenIn=m=>{if(!(m<=1200))return'a very long way off';const d=T0();d.setMonth(d.getMonth()+m);return d.toLocaleDateString(undefined,{month:'long',year:'numeric'})};
+const dur=m=>!(m<=1200)?'over 100 years':m<12?`${m} month${m===1?'':'s'}`:m%12===0?`${m/12} year${m===12?'':'s'}`:`${Math.floor(m/12)} year${m<24?'':'s'} and ${m%12} month${m%12===1?'':'s'}`;
 const num=(v,lo=0,hi=1e9)=>{const n=Math.round(+v*100)/100;return Number.isFinite(n)&&n>=lo&&n<=hi?n:null};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const LOAN_T={student:'Student loan',car:'Car loan',card:'Credit card',home:'Mortgage',personal:'Personal loan',other:'Other'};
@@ -3287,7 +3530,7 @@ const SAMPLE=()=>({income:3400,isSample:true,
 let M=SAMPLE(),ref=null,dirty=false;
 try{const v=JSON.parse(localStorage.getItem('trialTracker.v1.money')||'null');if(v&&typeof v==='object')M=norm(v)}catch(e){}
 function norm(v){const o={income:num(v.income)??0,isSample:!!v.isSample,loans:[],goals:[]};
- for(const l of Array.isArray(v.loans)?v.loans.slice(0,30):[]){const b=num(l.balance),a=num(l.apr,0,100),p=num(l.payment);if(b==null||a==null||p==null)continue;o.loans.push({id:String(l.id||uid()),name:String(l.name||'Loan').slice(0,40),type:LOAN_T[l.type]?l.type:'other',balance:b,apr:a,payment:p})}
+ for(const l of Array.isArray(v.loans)?v.loans.slice(0,30):[]){const b=num(l.balance),a=num(l.apr,0,999),p=num(l.payment);if(b==null||a==null||p==null)continue;o.loans.push({id:String(l.id||uid()),name:String(l.name||'Loan').slice(0,40),type:LOAN_T[l.type]?l.type:'other',balance:b,apr:a,payment:p})}
  for(const g of Array.isArray(v.goals)?v.goals.slice(0,30):[]){const t=num(g.target),s=num(g.saved),m=num(g.monthly);if(t==null)continue;o.goals.push({id:String(g.id||uid()),name:String(g.name||'Goal').slice(0,40),target:t,saved:s??0,monthly:m??0})}
  return o}
 function save(){M.updated=Date.now();try{localStorage.setItem('trialTracker.v1.money',JSON.stringify(M))}catch(e){}if(ref){dirty=true;ref.set(JSON.parse(JSON.stringify(M))).catch(()=>{}).finally(()=>{dirty=false})}}
@@ -3310,7 +3553,7 @@ function simulate(loans,extra,max=600){const L=loans.filter(l=>l.balance>0).map(
   for(const l of L)if(l.b<=0.005&&!done[l.id])done[l.id]=m;
   series.push(Math.max(0,L.reduce((s,l)=>s+Math.max(0,l.b),0)))}
  return{months:m,interest,series,done,never:m>=max}}
-const stuck=l=>l.balance>0&&l.payment<=l.balance*l.apr/1200+0.005;
+const stuck=l=>l.balance>0&&(l.apr>0?l.payment<=l.balance*l.apr/1200+0.005:l.payment<=0);
 
 /* ---- the year ahead, month buckets ---- */
 function yearAhead(ps,base){const T=new Date();T.setHours(0,0,0,0);const start=T0(),out=Array.from({length:12},(_,i)=>({i,subs:0,bills:0,loans:0,once:0,items:[]}));
@@ -3343,8 +3586,8 @@ function render(){
  $('#mSample').hidden=!M.isSample;
  if(document.activeElement!==$('#mInc'))$('#mInc').value=inc||'';
  /* tiles */
- const tiles=[['In each month',inc?$m(inc):'Not set',inc?'':'Enter it above'],['Already spoken for',$m(committed),inc?`${pct(committed,inc)}% of what comes in`:'bills, subscriptions, loans, savings'],
-  ['Left for everything else',inc?$m(left):'\u2014',inc?(left<0?'You\u2019re short each month':'food, fun, anything else'):'needs your income'],['You owe in total',$m(owed),M.loans.length?`${M.loans.length} ${M.loans.length>1?'loans and cards':'loan or card'}`:'No loans added']];
+ const tiles=[['Money in',inc?$m(inc):'Not set',inc?'each month':'Enter it above'],['Regular money out',$m(committed),inc?`${pct(committed,inc)}% of what comes in`:'bills, subscriptions, loans, savings'],
+  ['Left over',inc?$m(left):'\u2014',inc?(left<0?'You\u2019re short each month':'food, fun, anything else'):'needs your income'],['You owe in total',$m(owed),M.loans.length?`${M.loans.length} ${M.loans.length>1?'loans and cards':'loan or card'}`:'No loans added']];
  $('#mTiles').innerHTML=tiles.map(([a,b,c],i)=>`<div class="mtile${i===2&&inc&&left<0?' neg':''}"><span>${a}</span><b>${esc(b)}</b><small>${esc(c)}</small></div>`).join('');
  /* split bar */
  const parts=[['subs',subs],['bills',bills],['loans',loanPay],['save',saving]].filter(p=>p[1]>0.004);
@@ -3361,16 +3604,19 @@ function render(){
  if(inc){W.push(`You bring in <b>${$m(inc)}</b> a month. <b>${$m(committed)}</b> (${pct(committed,inc)}%) is spoken for before you buy anything: ${[[subs,'subscriptions'],[bills,'bills'],[loanPay,'loan payments'],[saving,'savings']].filter(x=>x[0]>0).map(x=>`${$m(x[0])} on ${x[1]}`).join(', ').replace(/, ([^,]*)$/,' and $1')||'nothing yet'}.`);
   W.push(left>=0?`That leaves <b>${$m(left)}</b> a month for food, fun and everything else.`:`You\u2019re spending <b>${$m(-left)} more</b> each month than you bring in. Start with the biggest costs below${subs?`: your subscriptions alone are ${$m(subs*12)} a year`:''}.`);
   const fixed=pct(subs+bills+loanPay,inc);W.push(fixed>50?`Bills, subscriptions and loans take <b>${fixed}%</b> of your income. A common guide (50/30/20) keeps must-pay costs near half, so there\u2019s room to cut.`:`Bills, subscriptions and loans take <b>${fixed}%</b> of your income, within the common 50/30/20 guide of about half.`);
-  if(saving)W.push(`You put <b>${pct(saving,inc)}%</b> toward savings goals${pct(saving,inc)>=20?', which meets the 20% guide. Nice.':'. The 50/30/20 guide suggests aiming for about 20% (savings plus extra debt payments).'}`)}
+  if(saving)W.push(`You put <b>${saving/inc<0.01?'less than 1':pct(saving,inc)}%</b> toward savings goals${pct(saving,inc)>=20?', which meets the 20% guide. Nice.':'. The 50/30/20 guide suggests aiming for about 20% (savings plus extra debt payments).'}`)}
  else W.push('Enter what comes in each month at the top, and Vibling will explain where it goes.');
  if(subs){const top=ps.filter(t=>t.kind==='sub').sort((a,b)=>b.monthly-a.monthly)[0];W.push(`Subscriptions cost <b>${$m(subs)}</b> a month, which is <b>${$r(subs*12)} a year</b>. The biggest is ${esc(top.name)} at ${$m(top.monthly)} a month.`)}
  if(trials.length)W.push(`You have ${trials.length} free trial${trials.length>1?'s':''} running. Keeping ${trials.length>1?'them all':'it'} would add <b>${$m(trialMo)}</b> a month. My payments warns you before each one charges.`);
  if(M.loans.length){const hi=[...M.loans].sort((a,b)=>b.apr-a.apr)[0],st=M.loans.filter(stuck);
-  if(st.length)W.push(`<b>Watch out:</b> the payment on ${st.map(l=>esc(l.name)).join(' and ')} doesn\u2019t cover the interest, so the balance grows instead of shrinking. Pay more than ${st.map(l=>$m(l.balance*l.apr/1200)).join(' and ')} a month to start paying it down.`);
-  else W.push(`You owe <b>${$m(owed)}</b>. At your current payments you\u2019ll be debt-free in <b>${dur(base.months)}</b> (${whenIn(base.months)}) and pay about <b>${$r(base.interest)}</b> in interest along the way.`);
-  if(M.loans.length>1||hi.apr>=10)W.push(`${esc(hi.name)} has the highest rate (${hi.apr}% APR), so extra money goes furthest there. Every $100 on it saves about ${$m(hi.apr)} a year in interest.`)}
- for(const g of M.goals.slice(0,3)){const need=g.target-g.saved;if(need<=0)W.push(`You\u2019ve reached your <b>${esc(g.name)}</b> goal of ${$r(g.target)}.`);else if(g.monthly>0){const m=Math.ceil(need/g.monthly);W.push(`At ${$m(g.monthly)} a month, your <b>${esc(g.name)}</b> goal (${$r(g.target)}) is ${dur(m)} away, around ${whenIn(m)}.`)}else W.push(`Your <b>${esc(g.name)}</b> goal needs ${$r(need)} more. Add a monthly amount to see when you\u2019ll get there.`)}
- if(sample)W.push('<span class="hint">The payments above are My payments\u2019 example list. Add your own there.</span>');
+  const noPay=st.filter(l=>l.payment<=0),grow=st.filter(l=>l.payment>0),and=a=>a.join(' and ');
+  if(noPay.length)W.push(`<b>Watch out:</b> ${and(noPay.map(l=>esc(l.name)))} ${noPay.length>1?'have':'has'} no monthly payment, so ${noPay.length>1?'they\u2019re':'it\u2019s'} never paid off. Tap ${noPay.length>1?'each one':'it'} below and add what you pay each month.`);
+  if(grow.length)W.push(`<b>Watch out:</b> the payment on ${and(grow.map(l=>esc(l.name)))} doesn\u2019t cover the interest, so the balance grows instead of shrinking. Pay more than ${and(grow.map(l=>$m(l.balance*l.apr/1200)))} a month to start paying it down.`);
+  if(!st.length){if(owed<=0)W.push('Every loan and card you\u2019ve added is paid off. Nice work.');
+   else W.push(`You owe <b>${$m(owed)}</b>. At your current payments you\u2019ll be debt-free in <b>${dur(base.months)}</b> (${whenIn(base.months)})${base.interest<0.5?', with no interest to pay.':` and pay about <b>${$r(base.interest)}</b> in interest along the way.`}`)}
+  if(hi.apr>0&&hi.balance>0&&(M.loans.length>1||hi.apr>=10))W.push(`${esc(hi.name)} has the highest rate (${hi.apr}% APR), so extra money goes furthest there. Every $100 on it saves about ${$m(hi.apr)} a year in interest.`)}
+ for(const g of M.goals.slice(0,3)){const need=g.target-g.saved;if(need<=0)W.push(`You\u2019ve reached your <b>${esc(g.name)}</b> goal of ${$r(g.target)}.`);else if(g.monthly>0){const m=Math.ceil(need/g.monthly);W.push(m>600?`At ${$m(g.monthly)} a month, your <b>${esc(g.name)}</b> goal (${$r(g.target)}) would take over 50 years. Try adding more each month.`:`At ${$m(g.monthly)} a month, your <b>${esc(g.name)}</b> goal (${$r(g.target)}) is ${dur(m)} away, around ${whenIn(m)}.`)}else W.push(`Your <b>${esc(g.name)}</b> goal needs ${$r(need)} more. Add a monthly amount to see when you\u2019ll get there.`)}
+ if(sample)W.push('<span class="hint">Subscriptions and bills here come from My payments, which is showing examples. Add your own there and these update.</span>');
  $('#mWords').innerHTML=W.map(w=>`<li>${w}</li>`).join('');
  renderYear(ps,base);renderTop(ps);renderLoans(base,fast,extra);renderGoals()}
 
@@ -3395,7 +3641,8 @@ function renderLoans(base,fast,extra){
  if(!M.loans.length){$('#mLoans').innerHTML='<p class="mempty">No loans or credit cards added. If you owe money, add it to see when you\u2019ll be debt-free and how to get there sooner.</p>';$('#mPayoff').hidden=true;return}
  $('#mLoans').innerHTML=`<ul class="mloans">${M.loans.map(l=>{const one=simulate([l],0),interestNow=l.balance*l.apr/1200;
   return`<li><button type="button" class="mitem" data-loan="${esc(l.id)}" aria-label="Edit ${esc(l.name)}"><span class="mt"><b>${esc(l.name)}</b><small>${LOAN_T[l.type]} \u00b7 ${l.apr}% APR</small></span><span class="mv"><b>${$m(l.balance)}</b><small>${$m(l.payment)}/mo</small></span>
-   <span class="mfoot">${stuck(l)?`<em class="bad">Never paid off at this payment: interest is ${$m(interestNow)} a month</em>`:`Paid off in ${dur(one.months)} (${whenIn(one.months)}) \u00b7 ${$r(one.interest)} interest \u00b7 ${pct(interestNow,l.payment)}% of this month\u2019s payment is interest`}</span></button></li>`}).join('')}</ul>`;
+   <span class="mfoot">${l.balance<=0?'Paid off':stuck(l)?`<em class="bad">${l.payment<=0?'No monthly payment set, so it\u2019s never paid off':`Never paid off at this payment: interest is ${$m(interestNow)} a month`}</em>`:`Paid off in ${dur(one.months)} (${whenIn(one.months)}) \u00b7 ${$r(one.interest)} interest \u00b7 ${pct(interestNow,l.payment)}% of this month\u2019s payment is interest`}</span></button></li>`}).join('')}</ul>`;
+ if(!M.loans.some(l=>l.balance>0)){$('#mPayoff').hidden=true;return}
  $('#mPayoff').hidden=false;$('#mExtraV').textContent=$r(extra);
  const anyStuck=base.never;
  drawLine(base,fast,extra);
@@ -3403,7 +3650,7 @@ function renderLoans(base,fast,extra){
  if(!extra)$('#mDebtW').innerHTML=anyStuck?'At these payments, at least one balance never reaches zero. Slide the extra amount to see what it takes.':`Slide to see what an extra amount each month does. It goes to ${esc(hi?.name||'the highest rate')} first, and when a loan is paid off, its payment rolls into the next.`;
  else if(fast.never)$('#mDebtW').innerHTML=`Even with ${$r(extra)} extra a month, a balance keeps growing. Raise the payment on the loan marked in red.`;
  else{const sooner=anyStuck?null:base.months-fast.months,saved=base.interest-fast.interest;
-  $('#mDebtW').innerHTML=`With <b>${$r(extra)} more a month</b> (put toward ${esc(hi.name)} first), you\u2019d be debt-free in <b>${dur(fast.months)}</b>, around ${whenIn(fast.months)}${sooner!=null&&sooner>0?`: <b>${dur(sooner)} sooner</b>, saving about <b>${$r(saved)}</b> in interest`:''}.`}}
+  $('#mDebtW').innerHTML=`With <b>${$r(extra)} more a month</b> (put toward ${esc(hi?.name||'the highest rate')} first), you\u2019d be debt-free in <b>${dur(fast.months)}</b>, around ${whenIn(fast.months)}${sooner!=null&&sooner>0?`: <b>${dur(sooner)} sooner</b>, saving about <b>${$r(saved)}</b> in interest`:''}.`}}
 
 function drawLine(base,fast,extra){const box=$('#mDebtChart'),W=Math.max(280,box.clientWidth||600),H=230,P={l:58,r:16,t:14,b:28};
  const show=extra>0;const n=Math.min(Math.max(base.series.length,fast.series.length),base.never?121:601),A=base.series.slice(0,n),B=show?fast.series.slice(0,n):null;
@@ -3431,25 +3678,25 @@ function renderGoals(){
  $('#mGoals').innerHTML=`<ul class="mgoals">${M.goals.map(g=>{const p=Math.min(100,pct(g.saved,g.target)),need=Math.max(0,g.target-g.saved),m=g.monthly>0?Math.ceil(need/g.monthly):0;
   return`<li><button type="button" class="mitem" data-goal="${esc(g.id)}" aria-label="Edit ${esc(g.name)}"><span class="mt"><b>${esc(g.name)}</b><small>${$r(g.saved)} of ${$r(g.target)}</small></span><span class="mv"><b>${p}%</b><small>${g.monthly?$m(g.monthly)+'/mo':'no monthly amount'}</small></span>
    <span class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="${esc(g.name)} progress"><i style="width:${p}%"></i></span>
-   <span class="mfoot">${need<=0?'Goal reached.':m?`${$r(need)} to go \u00b7 about ${dur(m)}, around ${whenIn(m)}`:`${$r(need)} to go`}</span></button></li>`}).join('')}</ul>`}
+   <span class="mfoot">${need<=0?'Goal reached.':m>600?`${$r(need)} to go \u00b7 over 50 years at this rate`:m?`${$r(need)} to go \u00b7 about ${dur(m)}, around ${whenIn(m)}`:`${$r(need)} to go`}</span></button></li>`}).join('')}</ul>`}
 
 /* ---- editing ---- */
-let editing=null,kind='loan';
+let editing=null,kind='loan',delArm=0;
 function openDlg(k,item){kind=k;editing=item||null;$('#mForm').dataset.kind=k;$('#mDlgT').textContent=(item?'Edit ':'Add ')+(k==='loan'?'a loan or card':'a savings goal');
  $('#mfName').value=item?.name||'';$('#mfName').placeholder=k==='loan'?'Student loan':'Emergency fund';$('#mfType').value=item?.type||'student';
  $('#mfBal').value=item?.balance??'';$('#mfApr').value=item?.apr??'';$('#mfPay').value=item?.payment??'';$('#mfTarget').value=item?.target??'';$('#mfSaved').value=item?.saved??'';$('#mfMonthly').value=item?.monthly??'';
- $('#mfDel').hidden=!item;$('#mfMsg').textContent='';$('#mDlg').showModal();$('#mfName').focus()}
+ $('#mfDel').hidden=!item;delArm=0;$('#mfDel').textContent='Delete';$('#mfMsg').textContent='';$('#mDlg').showModal();$('#mfName').focus()}
 $('#mAddLoan').onclick=()=>openDlg('loan');$('#mAddGoal').onclick=()=>openDlg('goal');
 $('#mLoans').addEventListener('click',e=>{const b=e.target.closest('[data-loan]');if(b)openDlg('loan',M.loans.find(l=>l.id===b.dataset.loan))});
 $('#mGoals').addEventListener('click',e=>{const b=e.target.closest('[data-goal]');if(b)openDlg('goal',M.goals.find(g=>g.id===b.dataset.goal))});
 $('#mfCancel').onclick=()=>$('#mDlg').close();
 $('#mfType').onchange=()=>{if(!$('#mfName').value.trim()||Object.values(LOAN_T).includes($('#mfName').value))$('#mfName').value=LOAN_T[$('#mfType').value]};
-let delArm=0;$('#mfDel').onclick=()=>{if(Date.now()-delArm>4000){delArm=Date.now();$('#mfDel').textContent='Press again to delete';setTimeout(()=>$('#mfDel').textContent='Delete',4000);return}
+$('#mfDel').onclick=()=>{if(Date.now()-delArm>4000){delArm=Date.now();$('#mfDel').textContent='Press again to delete';setTimeout(()=>$('#mfDel').textContent='Delete',4000);return}
  const wasSample=M.isSample;edited();if(!wasSample){if(kind==='loan')M.loans=M.loans.filter(l=>l.id!==editing.id);else M.goals=M.goals.filter(g=>g.id!==editing.id)}save();$('#mDlg').close();render()};
 $('#mForm').onsubmit=e=>{e.preventDefault();const name=$('#mfName').value.trim(),msg=$('#mfMsg');if(!name){msg.textContent='Give it a name.';return}
  let item;
- if(kind==='loan'){const b=num($('#mfBal').value),a=num($('#mfApr').value,0,100),p=num($('#mfPay').value);
-  if(b==null||a==null||p==null){msg.textContent='Fill in the amount owed, the rate (0 if none) and the monthly payment.';return}
+ if(kind==='loan'){const b=num($('#mfBal').value),a=num($('#mfApr').value,0,999),p=num($('#mfPay').value);
+  if(b==null||a==null||p==null){msg.textContent='Fill in the amount owed, the rate (0 if none, up to 999%) and the monthly payment.';return}
   item={id:editing?.id||uid(),name:name.slice(0,40),type:$('#mfType').value,balance:b,apr:a,payment:p}}
  else{const t=num($('#mfTarget').value),s=num($('#mfSaved').value||0),m=num($('#mfMonthly').value||0);if(!t){msg.textContent='Enter how much the goal is.';return}if(s==null||m==null){msg.textContent='Check the amounts.';return}
   item={id:editing?.id||uid(),name:name.slice(0,40),target:t,saved:s,monthly:m}}
@@ -3461,11 +3708,14 @@ $('#mExtra').addEventListener('input',render);
 $('#mClear').onclick=()=>{M={income:0,isSample:false,loans:[],goals:[]};save();render();$('#mInc').focus()};
 
 /* routing */
-function route(){const on=location.hash==='#money';$('#v-money').hidden=!on;if(on)render();else hideTip()}
+function route(){const on=location.hash==='#cashflow';$('#v-money').hidden=!on;if(on)render();else hideTip()}
 addEventListener('hashchange',route);route();
 addEventListener('tt:render',()=>{if(!$('#v-money').hidden)render()});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$('#v-money').hidden)render()},150)});
-window.TTmoney={get:()=>JSON.parse(JSON.stringify(M)),render};
+function summary(){const ps=payments(),{subs,bills}=sumCat(ps),loanPay=M.loans.reduce((s,l)=>s+(l.balance>0?l.payment:0),0),saving=M.goals.reduce((s,g)=>s+(g.saved<g.target?g.monthly:0),0);
+ const committed=subs+bills+loanPay+saving,owed=M.loans.reduce((s,l)=>s+l.balance,0),base=simulate(M.loans,0),hi=[...M.loans].filter(l=>l.balance>0&&l.apr>0).sort((a,b)=>b.apr-a.apr)[0],st=M.loans.filter(stuck);
+ return{income:M.income,subs,bills,loanPay,saving,committed,left:M.income-committed,owed,loans:M.loans.length,months:base.months,never:base.never||st.length>0,stuck:st.map(l=>l.name),interest:base.interest,when:whenIn(base.months),dur:dur(base.months),hi:hi?{name:hi.name,apr:hi.apr}:null,sample:M.isSample,goals:M.goals.map(g=>({name:g.name,need:Math.max(0,g.target-g.saved),monthly:g.monthly})),fmt:$m}}
+window.TTmoney={get:()=>JSON.parse(JSON.stringify(M)),render,summary};
 }
 </script>
 <script>

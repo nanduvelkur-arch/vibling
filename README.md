@@ -1,7 +1,8 @@
 # Vibling
 
 Vibling warns you before free trials, subscriptions and bills charge you, puts every due date on one calendar,
-and explains your money (income, spending, loans, savings) in plain words with charts.
+and explains your cash flow (income, spending, loans, savings) in plain words with charts.
+People can ask questions, report problems and suggest ideas in the Forum.
 
 It's a plain website with no server and no accounts: each person's list is saved on their own device.
 It installs as an app on Windows, Mac, iPad, iPhone and Android, and works offline.
@@ -9,7 +10,7 @@ It installs as an app on Windows, Mac, iPad, iPhone and Android, and works offli
 ```
 web/          the app itself (this is the whole website)
   index.html    the app
-  site.json     your published settings: About page, plans, help questions, announcement, Google and download settings, owner passcode
+  site.json     your published settings: About page, My payments look, plans, common answers, announcement, Google, forum and download settings, owner passcode
   sw.js         offline support
   manifest.webmanifest, icons/   what lets phones, tablets and computers install it
 desktop/      the Windows and Mac app (wraps the same web app)
@@ -29,13 +30,13 @@ Any static host works too (Netlify, Cloudflare Pages, Vercel): upload the `web` 
 
 ## 2. Become the owner
 
-1. Open `https://yourname.github.io/vibling/#admin`.
+1. Open `https://yourname.github.io/vibling/#admin`, or press the gear (Settings) at the top, then **Sign in as the owner**.
 2. Create your **owner passcode**. Whoever knows it can open Admin and is never charged.
-3. In Admin, open **Settings** and fill in your website address and your GitHub repository (`yourname/vibling`).
+3. In Admin, open **Settings** (or the gear, then **Site settings**) and fill in your website address and your GitHub repository (`yourname/vibling`).
 4. Open **Publish**, press **Download site.json**, and upload it to the `web` folder of your repository
    (on GitHub: open `web`, choose **Add file**, then **Upload files**, then **Commit changes**). The site updates in about a minute.
 
-Every change you make in Admin (About page, plans and prices, help questions, announcement, settings) shows on your device
+Every change you make in Admin (About page, My payments look, plans and prices, common answers, announcement, settings) shows on your device
 right away. To make it live for everyone, repeat step 4.
 
 ## 3. Windows and Mac downloads
@@ -80,7 +81,19 @@ Google sign-in needs a free OAuth client ID:
 While the Google app is in testing, only the test users you add (up to 100) can sign in. Publishing it to everyone
 requires Google's review because it asks for calendar access.
 
-## 6. Payments (Stripe)
+## 6. Forum
+
+The Forum shows posts from your repository's GitHub Issues that have the `forum` label. Anyone can read them in Vibling
+without signing in. To post, people press **New post**, choose Question, Problem or Idea, and finish on GitHub with a free
+account (this keeps spam out). The templates in `.github/ISSUE_TEMPLATE` add the label for them.
+
+- **Answer a post:** open it on GitHub and comment. Your replies are marked **Vibling team** in the app.
+- **Mark it solved:** close the issue. It moves under **Solved**.
+- **Remove spam:** delete or lock the issue on GitHub. You can also turn on moderation under **Settings**, then **Moderation**.
+
+The **Common answers** under the posts are edited in Admin, under **Common answers**.
+
+## 7. Payments (Stripe)
 
 Admin, then **Payments and plans**, has step-by-step instructions: make a Stripe Payment Link for each plan, paste it in,
 and generate each plan's unlock code. Stripe needs an adult (18+) as the account holder.
