@@ -1,0 +1,44 @@
+{
+  "name": "vibling",
+  "productName": "Vibling",
+  "version": "1.0.0",
+  "description": "Warns you before free trials, subscriptions and bills charge you, and explains your money in plain words.",
+  "author": "Vibling",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-web": "node copy-web.js",
+    "start": "node copy-web.js && electron .",
+    "dist": "node copy-web.js && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.vibling.desktop",
+    "productName": "Vibling",
+    "copyright": "Vibling",
+    "files": ["main.js", "preload.js", "web/**/*"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "Vibling-Setup.${ext}"
+    },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Vibling" },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "artifactName": "Vibling.${ext}",
+      "category": "public.app-category.finance",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "Vibling uses Calendar to show your Mac Calendar events and keep a Vibling calendar up to date.",
+        "NSCalendarsUsageDescription": "Vibling shows your Mac Calendar events next to your payments."
+      }
+    },
+    "dmg": { "title": "Vibling" },
+    "linux": { "target": ["AppImage"], "artifactName": "Vibling.${ext}", "category": "Finance" }
+  }
+}

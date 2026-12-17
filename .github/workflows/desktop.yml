@@ -1,0 +1,61 @@
+# Builds the Windows installer (Vibling-Setup.exe) and the Mac app (Vibling.dmg, Apple silicon + Intel)
+# on GitHub's own Windows and Mac machines, then attaches both to a GitHub Release.
+# Run it from the Actions tab: "Build desktop apps" > Run workflow > type a version like 1.0.0.
+name: Build desktop apps
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number, for example 1.0.0'
+        required: true
+        default: '1.0.0'
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm version ${{ inputs.version }} --no-git-tag-version --allow-same-version
+      - run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vibling-${{ matrix.os }}
+          path: |
+            desktop/dist/Vibling-Setup.exe
+            desktop/dist/Vibling.dmg
+          if-no-files-found: ignore
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: Vibling ${{ inputs.version }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            Download Vibling for your computer:
+            - Windows 10 and 11: Vibling-Setup.exe
+            - macOS (Apple silicon and Intel): Vibling.dmg
+          files: |
+            out/Vibling-Setup.exe
+            out/Vibling.dmg

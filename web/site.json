@@ -1,0 +1,27 @@
+{
+ "info": {
+  "accent": "ocean",
+  "layout": {
+   "custom": {},
+   "hidden": [
+    "phone"
+   ],
+   "order": [
+    "hero",
+    "prevnote",
+    "fhead",
+    "cards",
+    "cta",
+    "doc"
+   ]
+  },
+  "regions": {
+   "c1": "<h3>Our mission</h3><p>We’re two kids building a simple way to cancel what you don’t need, so there’s one less thing to worry about.</p>",
+   "c2": "<h3>The problem we solve</h3><p>Almost everyone starts a free trial or subscription to get something done, and many end up paying for a plan they forgot about. Vibling keeps track for you and warns you before you’re charged.</p>",
+   "c3": "<h3>What makes us different</h3><p>Vibling works with any website: type a name and it finds the cancel page. Trials, subscriptions and bills sit on one calendar, and it’s free for up to 5 trials.</p>",
+   "fhead": "Our story",
+   "title": "Glide through your subscriptions with Vibling"
+  },
+  "updated": 1797474600000
+ }
+}

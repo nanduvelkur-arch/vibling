@@ -1,0 +1,96 @@
+# Vibling
+
+Vibling warns you before free trials, subscriptions and bills charge you, puts every due date on one calendar,
+and explains your money (income, spending, loans, savings) in plain words with charts.
+
+It's a plain website with no server and no accounts: each person's list is saved on their own device.
+It installs as an app on Windows, Mac, iPad, iPhone and Android, and works offline.
+
+```
+web/          the app itself (this is the whole website)
+  index.html    the app
+  site.json     your published settings: About page, plans, help questions, announcement, Google and download settings, owner passcode
+  sw.js         offline support
+  manifest.webmanifest, icons/   what lets phones, tablets and computers install it
+desktop/      the Windows and Mac app (wraps the same web app)
+.github/workflows/
+  pages.yml     publishes web/ to GitHub Pages whenever it changes
+  desktop.yml   builds Vibling-Setup.exe and Vibling.dmg and attaches them to a GitHub Release
+```
+
+## 1. Put the website online (free, GitHub Pages)
+
+1. Push this folder to a GitHub repository (for example `yourname/vibling`).
+2. On GitHub, open the repository's **Settings**, then **Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Open the **Actions** tab. **Publish website** runs on every change to `web/`; run it once by hand the first time.
+4. Your site is at `https://yourname.github.io/vibling/`. To use your own domain, add it under **Settings**, then **Pages**, then **Custom domain**.
+
+Any static host works too (Netlify, Cloudflare Pages, Vercel): upload the `web` folder.
+
+## 2. Become the owner
+
+1. Open `https://yourname.github.io/vibling/#admin`.
+2. Create your **owner passcode**. Whoever knows it can open Admin and is never charged.
+3. In Admin, open **Settings** and fill in your website address and your GitHub repository (`yourname/vibling`).
+4. Open **Publish**, press **Download site.json**, and upload it to the `web` folder of your repository
+   (on GitHub: open `web`, choose **Add file**, then **Upload files**, then **Commit changes**). The site updates in about a minute.
+
+Every change you make in Admin (About page, plans and prices, help questions, announcement, settings) shows on your device
+right away. To make it live for everyone, repeat step 4.
+
+## 3. Windows and Mac downloads
+
+1. In the **Actions** tab, open **Build desktop apps**, press **Run workflow** and type a version (like `1.0.0`).
+2. About 10 minutes later the repository has a Release with **Vibling-Setup.exe** (Windows 10 and 11) and **Vibling.dmg** (Apple silicon and Intel Macs).
+3. Once your repository is in Admin, then Settings, the **Get the app** page shows **Download for Windows** and **Download for Mac** buttons pointing to the latest release.
+
+The builds aren't code-signed yet, so the first time you open them:
+- **Windows** shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- **macOS** says it can't check the app. Open **System Settings**, then **Privacy & Security**, and choose **Open Anyway**.
+
+To remove those warnings, sign the apps: a Windows code-signing certificate, and an Apple Developer ID
+(Apple Developer Program, US$99 a year) with notarization. electron-builder supports both through repository secrets
+(`CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`).
+
+The desktop app runs the same web app from inside itself (on `http://localhost:47321`), so it works offline.
+It reads `site.json` from your live website when online, so your About page and prices stay current without a new download.
+The Mac app can also read Mac Calendar and keep a "Vibling" calendar up to date.
+
+To try the desktop app on your own computer: install Node.js, then in `desktop/` run `npm install` and `npm start`.
+
+## 4. iPad and iPhone
+
+Open the website in Safari, tap **Share**, then **Add to Home Screen**. Vibling then opens full screen from its own icon,
+works offline, and can send notifications (iPadOS / iOS 16.4 or later). The app shows a one-time tip on iPad and iPhone explaining this.
+
+A listing in the App Store is a separate step: it needs the Apple Developer Program (US$99 a year), a Mac with Xcode,
+and a wrapper such as Capacitor around the `web` folder, then App Review.
+
+## 5. Google Calendar sync
+
+Google sign-in needs a free OAuth client ID:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
+2. In **Google Auth Platform**, set the app name and support email, choose **External**, and add the scopes
+   `https://www.googleapis.com/auth/calendar.readonly` and `https://www.googleapis.com/auth/calendar.events`.
+3. Create a **Web application** client. Under **Authorized JavaScript origins** add your site's origin
+   (for example `https://yourname.github.io`) and `http://localhost:47321` (the desktop app).
+4. Paste the client ID in Admin, then Settings, and publish.
+
+While the Google app is in testing, only the test users you add (up to 100) can sign in. Publishing it to everyone
+requires Google's review because it asks for calendar access.
+
+## 6. Payments (Stripe)
+
+Admin, then **Payments and plans**, has step-by-step instructions: make a Stripe Payment Link for each plan, paste it in,
+and generate each plan's unlock code. Stripe needs an adult (18+) as the account holder.
+
+Because Vibling has no server, plans are unlocked with a code shown after payment, and the check happens in the browser.
+That's fine to start with; to stop people sharing codes or to manage seats properly you'd later add a small server
+(for example Stripe webhooks with Supabase or Firebase).
+
+## Privacy
+
+Vibling has no server and no analytics. Each person's payments, money numbers and calendar stay in their browser
+(or in the desktop app). **My payments**, then **Back up**, saves a file they can **Restore** on another device.
+Google Calendar sync talks directly from the person's device to Google.
