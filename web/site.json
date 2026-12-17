@@ -26,6 +26,7 @@
  },
  "config": {
   "repo": "nanduvelkur-arch/vibling",
-  "siteUrl": "https://nanduvelkur-arch.github.io/vibling/"
+  "siteUrl": "https://nanduvelkur-arch.github.io/vibling/",
+  "ownerHash": "60be54b31b97cb4fe5283cbd0aa117c22730fb8ea81fad6433861dcacb3adae3"
  }
 }
