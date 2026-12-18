@@ -1136,9 +1136,9 @@ html.standalone #gBtn{bottom:calc(18px + env(safe-area-inset-bottom))}
 html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
 /* Money: one fixed colour per kind of money, the same on every chart.
    Order and steps checked for colour-blind separation on light and dark surfaces. */
-.money{--s-subs:light-dark(#257de0,#338ced);--s-bills:light-dark(#f47230,#e76624);--s-loans:light-dark(#00b894,#00a888);--s-save:light-dark(#f2a600,#d28e05);--s-once:light-dark(#ee7fac,#e24d8b);--s-left:light-dark(#c9d2da,#3a4855);
+.money{--s-other:light-dark(#6a4ce2,#9887ef);--s-subs:light-dark(#257de0,#338ced);--s-bills:light-dark(#f47230,#e76624);--s-loans:light-dark(#00b894,#00a888);--s-save:light-dark(#f2a600,#d28e05);--s-once:light-dark(#ee7fac,#e24d8b);--s-left:light-dark(#c9d2da,#3a4855);
  --m-grid:light-dark(rgba(16,40,60,.09),rgba(255,255,255,.09));--m-axis:light-dark(#5d6b78,#9aa8b4)}
-#mTip{--s-subs:light-dark(#257de0,#338ced);--s-bills:light-dark(#f47230,#e76624);--s-loans:light-dark(#00b894,#00a888);--s-save:light-dark(#f2a600,#d28e05);--s-once:light-dark(#ee7fac,#e24d8b);--s-left:light-dark(#c9d2da,#3a4855)}
+#mTip{--s-other:light-dark(#6a4ce2,#9887ef);--s-subs:light-dark(#257de0,#338ced);--s-bills:light-dark(#f47230,#e76624);--s-loans:light-dark(#00b894,#00a888);--s-save:light-dark(#f2a600,#d28e05);--s-once:light-dark(#ee7fac,#e24d8b);--s-left:light-dark(#c9d2da,#3a4855)}
 .money .mcard{border:1px solid var(--edge);border-radius:22px;padding:20px clamp(16px,2.4vw,26px);margin-bottom:16px;background-color:var(--glass);background-image:var(--sheen);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 18px 40px -26px var(--shadow),inset 0 1px 0 var(--hi)}
 .money .mhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .money h2{font-size:20px;margin:0;letter-spacing:-.01em}
@@ -1308,6 +1308,23 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
 .seg3 button[aria-pressed=true]{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
 #setBtn svg{stroke-width:1.7}
 @media(max-width:480px){.navx{gap:6px}}
+
+.mflowhint{margin:0 0 12px;max-width:80ch}
+.mflows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px}
+.mflow .mv b{font-variant-numeric:tabular-nums}
+.mdir{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:1px 7px;border-radius:99px;border:1px solid var(--edge);margin-right:4px}
+.mdir.in{background:light-dark(#e3f6ec,#173a2a)}
+.mdir.out{background:light-dark(#f1ecfd,#2a2448)}
+.mflowtot{display:flex;flex-wrap:wrap;gap:8px 24px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--m-grid)}
+.mflowtot div{display:flex;gap:8px;align-items:baseline}
+.mflowtot dt{color:var(--mut);font-size:14px}
+.mflowtot dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.seg2{grid-template-columns:1fr 1fr}
+.mprev{margin:0;min-height:22px;font-size:15px}
+.mprev.bad{color:light-dark(#b3261e,#ff8a80)}
+#fwDlg form{padding:22px;display:grid;gap:12px}
+#fwDlg .admfield input,#fwDlg .admfield select{width:100%;box-sizing:border-box}
+#fwPerL[hidden]{display:none}
 </style>
 <script>
 /* light / dark: runs first and on its own, so the switch works even if anything else on the page fails.
@@ -1690,9 +1707,12 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
   <header class="phead"><h1>Cash flow</h1><p class="lede">Money in, money out, what you owe and what you’re saving, explained in plain words and charts. Your numbers stay on this device.</p></header>
   <p class="mnote" id="mSample" hidden><span>These are example numbers so you can see how it works.</span><button class="btn sm pri" type="button" id="mClear">Start with my own numbers</button></p>
   <section class="mcard mhero">
-    <label class="minc"><span>Money coming in each month, after tax</span><span class="minput"><b>$</b><input id="mInc" type="number" min="0" max="10000000" step="1" inputmode="decimal" placeholder="0"></span><small>Pay, allowance, side jobs: whatever lands in your account.</small></label>
+    <label class="minc"><span>Money coming in each month, after tax</span><span class="minput"><b>$</b><input id="mInc" type="text" autocomplete="off" spellcheck="false" placeholder="0"></span><small id="mIncS">Your main pay, after tax. Add other money in below.</small></label>
     <div class="mtiles" id="mTiles"></div>
   </section>
+  <section class="mcard" aria-labelledby="mFlowH"><div class="mhead"><h2 id="mFlowH">Other money in and out</h2><button class="btn sm pri" type="button" id="mAddFlow">+ Add money in or out</button></div>
+    <p class="hint mflowhint">Side jobs, gifts, groceries, gas, rent: anything that isn’t in My payments. Amounts can be <b>45.50</b>, <b>12 1/2</b>, <b>3/4</b> or <b>15%</b> (a share of your money in). Start with <b>−</b> for money out or <b>+</b> for money in.</p>
+    <div id="mFlows"></div></section>
   <section class="mcard"><div class="mhead"><h2>Where each month’s money goes</h2></div><div id="mSplit"></div></section>
   <section class="mcard mwordsbox"><div class="mhead"><h2>In plain words</h2></div><ul class="mwords" id="mWords"></ul></section>
   <section class="mcard"><div class="mhead"><h2>The next 12 months</h2><span class="hint">Scheduled payments only</span></div><div id="mYear"></div><p class="mexpl" id="mYearW"></p></section>
@@ -1717,17 +1737,28 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
   </section>
   <p class="hint">Vibling gives general information to help you understand your money. It isn’t financial advice.</p>
 </div></div>
+<dialog id="fwDlg" class="mdlg" aria-labelledby="fwT"><form id="fwForm" novalidate>
+  <h2 id="fwT">Add money out</h2>
+  <div class="seg3 seg2" role="group" aria-label="Money in or out"><button type="button" data-dir="in" aria-pressed="false">+ Money in</button><button type="button" data-dir="out" aria-pressed="true">− Money out</button></div>
+  <label class="admfield">Name<input id="fwName" maxlength="40" placeholder="Groceries" autocomplete="off"></label>
+  <div class="mfrow"><label class="admfield">Amount<input id="fwAmt" type="text" autocomplete="off" spellcheck="false" placeholder="45.50, 12 1/2, 1/3, 15%"></label>
+    <label class="admfield">Counts as<select id="fwUnit"><option value="usd">Dollars</option><option value="share">Share of money in</option></select></label></div>
+  <label class="admfield" id="fwPerL">How often<select id="fwPer"><option value="week">Every week</option><option value="biweek">Every 2 weeks</option><option value="twice">Twice a month</option><option value="month" selected>Every month</option><option value="year">Every year</option></select></label>
+  <p class="mprev" id="fwPrev" aria-live="polite"></p>
+  <p class="hint" id="fwMsg" role="status"></p>
+  <div class="acts" style="justify-content:space-between"><button class="btn" type="button" id="fwDel" hidden>Delete</button><span class="acts"><button class="btn" type="button" id="fwCancel">Cancel</button><button class="btn" type="button" id="fwMore">Save and add another</button><button class="btn pri" type="submit">Save</button></span></div>
+</form></dialog>
 <dialog id="mDlg" class="mdlg" aria-labelledby="mDlgT"><form method="dialog" id="mForm" novalidate>
   <h2 id="mDlgT">Add a loan</h2>
   <label class="admfield">Name<input id="mfName" maxlength="40" required placeholder="Student loan"></label>
   <div class="mfloan">
     <label class="admfield">Type<select id="mfType"><option value="student">Student loan</option><option value="car">Car loan</option><option value="card">Credit card</option><option value="home">Mortgage</option><option value="personal">Personal loan</option><option value="other">Other</option></select></label>
-    <div class="mfrow"><label class="admfield">Amount owed ($)<input id="mfBal" type="number" min="0" step="0.01" inputmode="decimal"></label><label class="admfield">Interest rate (APR %)<input id="mfApr" type="number" min="0" max="999" step="0.01" inputmode="decimal"></label></div>
-    <label class="admfield">Monthly payment ($)<input id="mfPay" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <div class="mfrow"><label class="admfield">Amount owed ($)<input id="mfBal" type="text" autocomplete="off" spellcheck="false"></label><label class="admfield">Interest rate (APR %)<input id="mfApr" type="text" autocomplete="off" spellcheck="false"></label></div>
+    <label class="admfield">Monthly payment ($)<input id="mfPay" type="text" autocomplete="off" spellcheck="false"></label>
   </div>
   <div class="mfgoal">
-    <div class="mfrow"><label class="admfield">Goal ($)<input id="mfTarget" type="number" min="0" step="1" inputmode="decimal"></label><label class="admfield">Saved so far ($)<input id="mfSaved" type="number" min="0" step="0.01" inputmode="decimal"></label></div>
-    <label class="admfield">Adding each month ($)<input id="mfMonthly" type="number" min="0" step="1" inputmode="decimal"></label>
+    <div class="mfrow"><label class="admfield">Goal ($)<input id="mfTarget" type="text" autocomplete="off" spellcheck="false"></label><label class="admfield">Saved so far ($)<input id="mfSaved" type="text" autocomplete="off" spellcheck="false"></label></div>
+    <label class="admfield">Adding each month ($)<input id="mfMonthly" type="text" autocomplete="off" spellcheck="false"></label>
   </div>
   <p class="hint" id="mfMsg" role="status"></p>
   <div class="acts" style="justify-content:space-between"><button class="btn" type="button" id="mfDel" hidden>Delete</button><span class="acts"><button class="btn" type="button" id="mfCancel">Cancel</button><button class="btn pri" type="submit" id="mfSave">Save</button></span></div>
@@ -3164,7 +3195,7 @@ function answer(raw){
  const S=window.TTmoney?.summary?.(),toCF=['Open Cash flow',go('#cashflow')],ex=S?.sample?' (These are the example numbers. Press \u201cStart with my own numbers\u201d in Cash flow to use yours.)':'';
  if(S&&/\b(cash ?flow|summary|overview|how am i doing|my financ\w*|financial|explain my money|where does my money go|left ?over|net)\b/.test(q)){
   if(!S.income)return{t:`Add what comes in each month at the top of Cash flow and I can explain it. So far your regular costs are ${money(S.committed)} a month.`,b:[toCF]};
-  const parts=[[S.subs,'subscriptions'],[S.bills,'bills'],[S.loanPay,'loan payments'],[S.saving,'savings']].filter(x=>x[0]>0).map(x=>`${money(x[0])} on ${x[1]}`);
+  const parts=[[S.subs,'subscriptions'],[S.bills,'bills'],[S.loanPay,'loan payments'],[S.saving,'savings'],[S.other,'other costs']].filter(x=>x[0]>0).map(x=>`${money(x[0])} on ${x[1]}`);
   return{t:`Money in: ${money(S.income)} a month.\nRegular money out: ${money(S.committed)} (${Math.round(S.committed/S.income*100)}%)${parts.length?': '+parts.join(', '):''}.\n${S.left>=0?`Left over: ${money(S.left)} a month for everything else.`:`You\u2019re short by ${money(-S.left)} a month.`}${S.owed>0?`\nYou owe ${money(S.owed)}${S.never?', and at least one balance isn\u2019t shrinking.':`, debt-free around ${S.when}.`}`:''}${ex}`,b:[toCF]}}
  if(S&&/\b(debt[- ]?free|pay (it |them |my \w+ )?off|paid off|debts?|loans?|credit cards?)\b/.test(q)&&!/^(please\s+)?(add|new|track|create)\b/.test(q)&&!/\bhow (do|can) i add\b/.test(q)){
   if(!S.loans)return{t:'You haven\u2019t added any loans or cards. Add them in Cash flow to see your debt-free date and how to get there sooner.',b:[['Add a loan or card',()=>{location.hash='#cashflow';setTimeout(()=>document.getElementById('mAddLoan')?.click(),150)}]]};
@@ -3256,7 +3287,7 @@ const DEF_FAQ=[
  {c:'start',q:'How do I add a trial, subscription or bill?',a:'Open My payments and press + Add. Pick the type, enter the date, the price and the cancel or pay link, then Save. You can also tell the guide, for example \u201cadd gym $30 monthly on the 1st\u201d.'},
  {c:'start',q:'How do I find the page to cancel something?',a:'When you add a trial or subscription, Vibling finds the cancel page for that website. Press Cancel page on it. If it isn\u2019t the right page, use Other results.'},
  {c:'start',q:'Can Vibling cancel things for me?',a:'No. It can\u2019t sign in to other companies\u2019 websites. It gets you to the right page in one tap, and you mark it cancelled when you\u2019re done.'},
- {c:'money',q:'What does Cash flow do?',a:'It adds up what you pay each month from My payments, plus any loans and savings goals you enter, and compares it with what comes in. It shows where your money goes, the next 12 months of payments, your biggest regular costs, when you\u2019ll be debt-free and when you\u2019ll reach each goal, all explained in plain sentences.'},
+ {c:'money',q:'What does Cash flow do?',a:'It adds up what you pay each month from My payments, plus any other money in and out, loans and savings goals you enter, and compares it with what comes in. It shows where your money goes, the next 12 months of payments, your biggest regular costs, when you\u2019ll be debt-free and when you\u2019ll reach each goal, all explained in plain sentences.'},
  {c:'money',q:'How does the debt payoff planner work?',a:'Add each loan or card with what you owe, its interest rate (APR) and your monthly payment. Vibling works out each month\u2019s interest to find your debt-free date. Slide Extra each month to see how much sooner you\u2019d finish and how much interest you\u2019d save; the extra goes to the highest rate first. It\u2019s an estimate, not financial advice.'},
  {c:'cal',q:'How do I use the Calendar tab?',a:'Switch between Day, Week, Month and Year at the top. Double-click a day or a time to add an event, click anything to see it, and drag to move it. On a phone or iPad, tap an event and use Move to. The boxes on the left show or hide each calendar.'},
  {c:'cal',q:'How do I sync with Google Calendar?',a:'In the Calendar tab, press Sync, then Connect next to Google Calendar. Sign in with your Google account and choose Allow. Your Google events appear in Vibling, and you can copy your events and payments to Google.'},
@@ -3268,6 +3299,7 @@ const DEF_FAQ=[
  {c:'pay',q:'How do I cancel a paid plan?',a:'Use the link in your Stripe receipt email to manage or cancel your subscription. Your list stays; you go back to the free plan\u2019s trial limit.'},
  {c:'apps',q:'Is there an app for Windows or Mac?',a:'Yes. Open Get the app and download Vibling for Windows 11 or macOS. You can also install it straight from Chrome or Edge with the Install button. Either way it gets its own window, icon and notifications, and works offline.'},
  {c:'apps',q:'Can I use it on my iPad or iPhone?',a:'Yes. Open the link in Safari, tap Share, then Add to Home Screen. On iPad the Share button is at the top right. It then opens full screen from its own icon, works offline, and can send notifications (iPadOS 16.4 or later). The layout adapts to touch, and the calendar keeps its sidebar in landscape.'},
+ {c:'money',q:'Can I type fractions or percentages?',a:'Yes. In Cash flow, amounts can be decimals (45.50), fractions (3/4), mixed numbers (12 1/2) or percentages (15%). A percentage or a fraction like 1/3 counts as a share of your money in, so \u201cRent \u2212 1/3\u201d takes a third of what comes in. Start an amount with \u2212 for money out or + for money in. The line under the amount shows what it works out to before you save.'},
  {c:'apps',q:'Can I use it on Android?',a:'Yes. Open Vibling in Chrome, tap the \u22ee menu at the top right, then Install app (or Add to Home screen). It gets its own icon, works offline and can send notifications.'},
  {c:'privacy',q:'Where is my list stored?',a:'On this device only. Vibling has no server and no accounts, so the people who make it can\u2019t see your list. To move it to another device, open My payments, press Back up, then Restore on the other device.'},
  {c:'privacy',q:'How do I delete my data?',a:'Delete payments and events with their Delete buttons. To remove everything kept in this browser, clear this site\u2019s data in your browser settings.'}];
@@ -3522,19 +3554,37 @@ const dur=m=>!(m<=1200)?'over 100 years':m<12?`${m} month${m===1?'':'s'}`:m%12==
 const num=(v,lo=0,hi=1e9)=>{const n=Math.round(+v*100)/100;return Number.isFinite(n)&&n>=lo&&n<=hi?n:null};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const LOAN_T={student:'Student loan',car:'Car loan',card:'Credit card',home:'Mortgage',personal:'Personal loan',other:'Other'};
-const CAT={subs:{n:'Subscriptions',v:'--s-subs'},bills:{n:'Bills',v:'--s-bills'},loans:{n:'Loan payments',v:'--s-loans'},save:{n:'Savings',v:'--s-save'},once:{n:'One-time',v:'--s-once'},left:{n:'Left over',v:'--s-left'}};
+const CAT={subs:{n:'Subscriptions',v:'--s-subs'},bills:{n:'Bills',v:'--s-bills'},loans:{n:'Loan payments',v:'--s-loans'},save:{n:'Savings',v:'--s-save'},other:{n:'Other money out',v:'--s-other'},once:{n:'One-time',v:'--s-once'},left:{n:'Left over',v:'--s-left'}};
+const FPER={week:52/12,biweek:26/12,twice:2,month:1,year:1/12},FPERN={week:'every week',biweek:'every 2 weeks',twice:'twice a month',month:'every month',year:'every year'};
+/* amounts as people type them: 45, 45.50, $1,200, -30, +30, (30), 12 1/2, 3/4, 15% */
+function parseAmt(raw){let t=String(raw??'').trim().toLowerCase().replace(/[$,]/g,'').replace(/\b(dollars?|usd|bucks|of (my |your |the )?(income|money in|pay|paycheck))\b/g,'').replace(/\s+/g,' ').trim();
+ let sign=0;if(/^\(.*\)$/.test(t)){sign=-1;t=t.slice(1,-1).trim()}
+ if(/^[-\u2212\u2013]/.test(t)){sign=-1;t=t.slice(1).trim()}else if(t[0]==='+'){sign=1;t=t.slice(1).trim()}
+ let m,v,kind;
+ if(m=t.match(/^(.+?)\s*(%|percent|pct)$/)){const q=parseAmt(m[1]);if(!q||q.sign||q.kind==='pct')return null;v=q.v/100;kind='pct'}
+ else if(m=t.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/)){if(!+m[3])return null;v=+m[1]+(+m[2])/(+m[3]);kind='mixed'}
+ else if(m=t.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/)){if(!+m[2])return null;v=+m[1]/+m[2];kind='frac'}
+ else if(m=t.match(/^(\d+(?:\.\d*)?|\.\d+)$/)){v=+m[1];kind='dec'}
+ else return null;
+ return Number.isFinite(v)?{v,sign,kind}:null}
+const amtIn=(v,lo=0,hi=1e9)=>{const p=parseAmt(v);return!p||p.kind==='pct'||p.sign<0?null:num(p.v,lo,hi)};
+const rateIn=v=>{const p=parseAmt(v);return!p||p.sign<0?null:num(p.kind==='pct'?p.v*100:p.v,0,999)};
+const pctTxt=a=>(Math.round(a*1000)/10)+'%';
+const shareTxt=f=>/\//.test(f.raw||'')?`${String(f.raw).replace(/\s*\/\s*/g,'/')} (${pctTxt(f.amt)})`:pctTxt(f.amt);
 
 const SAMPLE=()=>({income:3400,isSample:true,
  loans:[{id:'l1',name:'Student loan',type:'student',balance:18500,apr:5.5,payment:210},{id:'l2',name:'Car loan',type:'car',balance:9800,apr:7.9,payment:295},{id:'l3',name:'Credit card',type:'card',balance:2400,apr:22.9,payment:90}],
- goals:[{id:'g1',name:'Emergency fund',target:3000,saved:1200,monthly:150},{id:'g2',name:'New laptop',target:1200,saved:300,monthly:75}]});
+ goals:[{id:'g1',name:'Emergency fund',target:3000,saved:1200,monthly:150},{id:'g2',name:'New laptop',target:1200,saved:300,monthly:75}],
+ flows:[{id:'f1',name:'Weekend job',dir:'in',amt:150,unit:'usd',per:'biweek',raw:'150'},{id:'f2',name:'Groceries',dir:'out',amt:0.12,unit:'share',per:'month',raw:'12%'},{id:'f3',name:'Gas',dir:'out',amt:45.5,unit:'usd',per:'week',raw:'45 1/2'}]});
 let M=SAMPLE(),ref=null,dirty=false;
 try{const v=JSON.parse(localStorage.getItem('trialTracker.v1.money')||'null');if(v&&typeof v==='object')M=norm(v)}catch(e){}
-function norm(v){const o={income:num(v.income)??0,isSample:!!v.isSample,loans:[],goals:[]};
+function norm(v){const o={income:num(v.income)??0,isSample:!!v.isSample,loans:[],goals:[],flows:[]};
+ for(const f of Array.isArray(v.flows)?v.flows.slice(0,50):[]){const unit=f.unit==='share'?'share':'usd',a=unit==='share'?Math.round(+f.amt*1e6)/1e6:num(f.amt,0,1e7);if(!(a>0)||(unit==='share'&&a>1))continue;o.flows.push({id:String(f.id||uid()),name:String(f.name||'Money').slice(0,40),dir:f.dir==='in'?'in':'out',amt:a,unit,per:FPER[f.per]?f.per:'month',raw:String(f.raw||'').slice(0,24)})}
  for(const l of Array.isArray(v.loans)?v.loans.slice(0,30):[]){const b=num(l.balance),a=num(l.apr,0,999),p=num(l.payment);if(b==null||a==null||p==null)continue;o.loans.push({id:String(l.id||uid()),name:String(l.name||'Loan').slice(0,40),type:LOAN_T[l.type]?l.type:'other',balance:b,apr:a,payment:p})}
  for(const g of Array.isArray(v.goals)?v.goals.slice(0,30):[]){const t=num(g.target),s=num(g.saved),m=num(g.monthly);if(t==null)continue;o.goals.push({id:String(g.id||uid()),name:String(g.name||'Goal').slice(0,40),target:t,saved:s??0,monthly:m??0})}
  return o}
 function save(){M.updated=Date.now();try{localStorage.setItem('trialTracker.v1.money',JSON.stringify(M))}catch(e){}if(ref){dirty=true;ref.set(JSON.parse(JSON.stringify(M))).catch(()=>{}).finally(()=>{dirty=false})}}
-function edited(){if(M.isSample){M={income:M.income,isSample:false,loans:[],goals:[]};window.TTtoast?.('Examples cleared. These are your own numbers now.')}}
+function edited(){if(M.isSample){M={income:M.income,isSample:false,loans:[],goals:[],flows:[]};window.TTtoast?.('Examples cleared. These are your own numbers now.')}}
 (async()=>{try{const d=await VB.use('db'),u=await VB.use('user');const id=await u.id();ref=d.doc('data/users/'+id+'/money');
  ref.onSnapshot(s=>{if(s.exists&&!dirty&&!s.metadata.hasPendingWrites){M=norm(s.data());if(!$('#v-money').hidden)render()}else if(!s.exists&&!M.isSample)save()},()=>{})}catch(e){}})();
 
@@ -3543,6 +3593,13 @@ const PER={week:52/12,month:1,quarter:1/3,year:1/12};
 function payments(){const items=(window.TT?.items?.()||[]).filter(t=>t.status==='active');
  return items.map(t=>({...t,monthly:(t.kind==='sub'||t.kind==='bill')&&t.price?t.price*(PER[t.per]??1):0}))}
 function sumCat(ps){let subs=0,bills=0;for(const t of ps){if(t.kind==='sub')subs+=t.monthly;else if(t.kind==='bill')bills+=t.monthly}return{subs,bills}}
+
+/* ---- other money in and out. A share is of the money in that's in dollars (pay plus dollar entries), so nothing counts itself ---- */
+function flowTotals(skip){const L=(M.flows||[]).filter(f=>f.id!==skip),usd=f=>f.amt*(FPER[f.per]??1);
+ const baseIn=M.income+L.filter(f=>f.dir==='in'&&f.unit==='usd').reduce((s,f)=>s+usd(f),0);
+ const items=L.map(f=>({...f,mo:f.unit==='share'?f.amt*baseIn:usd(f),desc:f.unit==='share'?`${shareTxt(f)} of money in`:`${$m(f.amt)} ${FPERN[f.per]||'every month'}`}));
+ const inTot=items.filter(f=>f.dir==='in').reduce((s,f)=>s+f.mo,0),outTot=items.filter(f=>f.dir==='out').reduce((s,f)=>s+f.mo,0);
+ return{items,baseIn,inTot,outTot,net:inTot-outTot,totalIn:M.income+inTot}}
 
 /* ---- debt payoff: month by month. With extra money, it goes to the highest rate first, and a paid-off loan's payment rolls into the next ---- */
 function simulate(loans,extra,max=600){const L=loans.filter(l=>l.balance>0).map(l=>({...l,b:l.balance}));const series=[L.reduce((s,l)=>s+l.b,0)];let interest=0,m=0;const done={};
@@ -3582,15 +3639,16 @@ const niceMax=v=>{if(v<=0)return 100;const p=Math.pow(10,Math.floor(Math.log10(v
 /* ---- render ---- */
 function render(){
  const ps=payments(),{subs,bills}=sumCat(ps),loanPay=M.loans.reduce((s,l)=>s+(l.balance>0?l.payment:0),0),saving=M.goals.reduce((s,g)=>s+(g.saved<g.target?g.monthly:0),0);
- const committed=subs+bills+loanPay+saving,inc=M.income,left=inc-committed,owed=M.loans.reduce((s,l)=>s+l.balance,0),sample=!!window.TT?.isSample?.();
+ const FT=flowTotals(),other=FT.outTot,committed=subs+bills+loanPay+saving+other,inc=FT.totalIn,left=inc-committed,owed=M.loans.reduce((s,l)=>s+l.balance,0),sample=!!window.TT?.isSample?.();
  $('#mSample').hidden=!M.isSample;
- if(document.activeElement!==$('#mInc'))$('#mInc').value=inc||'';
+ if(document.activeElement!==$('#mInc'))$('#mInc').value=M.income||'';
+ renderFlows(FT);
  /* tiles */
- const tiles=[['Money in',inc?$m(inc):'Not set',inc?'each month':'Enter it above'],['Regular money out',$m(committed),inc?`${pct(committed,inc)}% of what comes in`:'bills, subscriptions, loans, savings'],
+ const nIn=FT.items.filter(f=>f.dir==='in').length,tiles=[['Money in',inc?$m(inc):'Not set',inc?(nIn?(M.income?`pay + ${nIn} more`:`from ${nIn} entr${nIn>1?'ies':'y'}`)+' a month':'each month'):'Enter it above'],['Regular money out',$m(committed),inc?`${pct(committed,inc)}% of what comes in`:'bills, subscriptions, loans, savings'],
   ['Left over',inc?$m(left):'\u2014',inc?(left<0?'You\u2019re short each month':'food, fun, anything else'):'needs your income'],['You owe in total',$m(owed),M.loans.length?`${M.loans.length} ${M.loans.length>1?'loans and cards':'loan or card'}`:'No loans added']];
  $('#mTiles').innerHTML=tiles.map(([a,b,c],i)=>`<div class="mtile${i===2&&inc&&left<0?' neg':''}"><span>${a}</span><b>${esc(b)}</b><small>${esc(c)}</small></div>`).join('');
  /* split bar */
- const parts=[['subs',subs],['bills',bills],['loans',loanPay],['save',saving]].filter(p=>p[1]>0.004);
+ const parts=[['subs',subs],['bills',bills],['loans',loanPay],['save',saving],['other',other]].filter(p=>p[1]>0.004);
  const whole=Math.max(inc,committed);if(inc>committed)parts.push(['left',left]);
  $('#mSplit').innerHTML=!whole?'<p class="mempty">Add your income above and some payments in My payments to see this.</p>':
   `<div class="msplit" role="img" aria-label="${esc(parts.map(([k,v])=>CAT[k].n+' '+$m(v)).join(', '))}">${parts.map(([k,v])=>`<span class="seg" tabindex="0" style="flex-grow:${v};background:var(${CAT[k].v})" data-tip="${esc(tipRow(k,CAT[k].n,$m(v)+(inc?' \u00b7 '+pct(v,inc)+'%':'')))}"></span>`).join('')}</div>
@@ -3601,11 +3659,12 @@ function render(){
  const base=simulate(M.loans,0),extra=+$('#mExtra').value||0,fast=extra>0?simulate(M.loans,extra):base;
  /* words */
  const W=[];const trials=ps.filter(t=>t.kind==='trial'&&t.price),trialMo=trials.reduce((s,t)=>s+t.price*(PER[t.per]??1),0);
- if(inc){W.push(`You bring in <b>${$m(inc)}</b> a month. <b>${$m(committed)}</b> (${pct(committed,inc)}%) is spoken for before you buy anything: ${[[subs,'subscriptions'],[bills,'bills'],[loanPay,'loan payments'],[saving,'savings']].filter(x=>x[0]>0).map(x=>`${$m(x[0])} on ${x[1]}`).join(', ').replace(/, ([^,]*)$/,' and $1')||'nothing yet'}.`);
+ if(inc){W.push(`You bring in <b>${$m(inc)}</b> a month. <b>${$m(committed)}</b> (${pct(committed,inc)}%) is spoken for before you buy anything: ${[[subs,'subscriptions'],[bills,'bills'],[loanPay,'loan payments'],[saving,'savings'],[other,'other costs']].filter(x=>x[0]>0).map(x=>`${$m(x[0])} on ${x[1]}`).join(', ').replace(/, ([^,]*)$/,' and $1')||'nothing yet'}.`);
   W.push(left>=0?`That leaves <b>${$m(left)}</b> a month for food, fun and everything else.`:`You\u2019re spending <b>${$m(-left)} more</b> each month than you bring in. Start with the biggest costs below${subs?`: your subscriptions alone are ${$m(subs*12)} a year`:''}.`);
   const fixed=pct(subs+bills+loanPay,inc);W.push(fixed>50?`Bills, subscriptions and loans take <b>${fixed}%</b> of your income. A common guide (50/30/20) keeps must-pay costs near half, so there\u2019s room to cut.`:`Bills, subscriptions and loans take <b>${fixed}%</b> of your income, within the common 50/30/20 guide of about half.`);
   if(saving)W.push(`You put <b>${saving/inc<0.01?'less than 1':pct(saving,inc)}%</b> toward savings goals${pct(saving,inc)>=20?', which meets the 20% guide. Nice.':'. The 50/30/20 guide suggests aiming for about 20% (savings plus extra debt payments).'}`)}
  else W.push('Enter what comes in each month at the top, and Vibling will explain where it goes.');
+ if(FT.items.length){const big=[...FT.items].filter(f=>f.dir==='out').sort((a,b)=>b.mo-a.mo)[0];W.push(`Your other money in adds <b>${$m(FT.inTot)}</b> a month and other money out takes <b>${$m(FT.outTot)}</b>, so together they ${FT.net>=0?'add':'take away'} <b>${$m(Math.abs(FT.net))}</b> a month.${big?` The biggest is ${esc(big.name)} at ${$m(big.mo)} a month (${$r(big.mo*12)} a year).`:''}${!FT.baseIn&&FT.items.some(f=>f.unit==='share')?' Shares of money in count once you add your income.':''}`)}
  if(subs){const top=ps.filter(t=>t.kind==='sub').sort((a,b)=>b.monthly-a.monthly)[0];W.push(`Subscriptions cost <b>${$m(subs)}</b> a month, which is <b>${$r(subs*12)} a year</b>. The biggest is ${esc(top.name)} at ${$m(top.monthly)} a month.`)}
  if(trials.length)W.push(`You have ${trials.length} free trial${trials.length>1?'s':''} running. Keeping ${trials.length>1?'them all':'it'} would add <b>${$m(trialMo)}</b> a month. My payments warns you before each one charges.`);
  if(M.loans.length){const hi=[...M.loans].sort((a,b)=>b.apr-a.apr)[0],st=M.loans.filter(stuck);
@@ -3619,6 +3678,48 @@ function render(){
  if(sample)W.push('<span class="hint">Subscriptions and bills here come from My payments, which is showing examples. Add your own there and these update.</span>');
  $('#mWords').innerHTML=W.map(w=>`<li>${w}</li>`).join('');
  renderYear(ps,base);renderTop(ps);renderLoans(base,fast,extra);renderGoals()}
+
+function renderFlows(FT){const el=$('#mFlows');
+ if(!FT.items.length){el.innerHTML='<p class="mempty">Nothing added yet. Press \u201c+ Add money in or out\u201d.</p>';return}
+ const sg=n=>(n<0?'\u2212':'+')+$m(Math.abs(n));
+ el.innerHTML=`<ul class="mflows">${FT.items.map(f=>`<li><button type="button" class="mitem mflow" data-flow="${esc(f.id)}" aria-label="Edit ${esc(f.name)}"><span class="mt"><b>${esc(f.name)}</b><small><span class="mdir ${f.dir}">${f.dir==='in'?'In':'Out'}</span> ${esc(f.desc)}</small></span><span class="mv"><b>${sg(f.dir==='in'?f.mo:-f.mo)}</b><small>a month</small></span></button></li>`).join('')}</ul>
+  <dl class="mflowtot"><div><dt>Money in</dt><dd>${sg(FT.inTot)}</dd></div><div><dt>Money out</dt><dd>${sg(-FT.outTot)}</dd></div><div><dt>Net each month</dt><dd>${sg(FT.net)}</dd></div></dl>`+
+  table(['Name','In or out','As entered','Per month'],FT.items.map(f=>[f.name,f.dir==='in'?'Money in':'Money out',f.desc,sg(f.dir==='in'?f.mo:-f.mo)]))}
+
+/* ---- adding money in and out ---- */
+let fwEdit=null,fwDir='out',fwDelArm=0,fwAuto=false;
+function fwSetDir(d){fwDir=d;$$('#fwDlg [data-dir]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dir===d)));$('#fwT').textContent=(fwEdit?'Edit ':'Add ')+(d==='in'?'money in':'money out');$('#fwName').placeholder=d==='in'?'Side job':'Groceries';fwPreview()}
+function fwRead(){const raw=$('#fwAmt').value.trim(),p=parseAmt(raw);if(!p)return{err:raw?'Type an amount like 45.50, 12 1/2, 3/4 or 15%.':'Enter an amount.'};
+ const unit=$('#fwUnit').value;let amt;
+ if(unit==='share'){amt=p.kind==='dec'?(p.v<=1?p.v:p.v/100):p.v;if(!(amt>0)||amt>1)return{err:'A share of money in must be more than 0% and no more than 100%.'};amt=Math.round(amt*1e6)/1e6}
+ else{if(p.kind==='pct')return{err:'Percentages are a share of money in. Choose \u201cShare of money in\u201d.'};amt=Math.round(p.v*100)/100;if(!(amt>0)||amt>1e7)return{err:'Enter an amount above $0.'}}
+ return{amt,unit,kind:p.kind,raw:raw.replace(/^[-+\u2212\u2013(]\s*/,'').replace(/\)$/,'').replace(/\s*\b(dollars?|usd|bucks|of (my |your |the )?(income|money in|pay|paycheck))\b/gi,'').trim().slice(0,24)}}
+function fwPreview(){const el=$('#fwPrev'),r=fwRead(),share=$('#fwUnit').value==='share';$('#fwPerL').hidden=share;
+ if(r.err){el.textContent=$('#fwAmt').value.trim()?r.err:'';el.classList.toggle('bad',!!$('#fwAmt').value.trim());return}
+ el.classList.remove('bad');const sg=fwDir==='in'?'+':'\u2212';
+ if(share){const base=flowTotals(fwEdit?.id).baseIn,as=r.kind==='frac'||r.kind==='mixed'?`${r.raw.replace(/\s*\/\s*/g,'/')} = ${pctTxt(r.amt)}`:pctTxt(r.amt);
+  el.innerHTML=base?`= <b>${sg}${$m(r.amt*base)}</b> a month (${esc(as)} of your ${$m(base)} money in)`:`${esc(as)} of your money in. Add your pay at the top to see it in dollars.`}
+ else{const per=$('#fwPer').value,mo=r.amt*(FPER[per]??1);el.innerHTML=`= <b>${sg}${$m(mo)}</b> a month`+(per!=='month'?` (${$m(r.amt)} ${FPERN[per]})`:'')}}
+function openFlow(f){fwEdit=f||null;fwAuto=false;$('#fwName').value=f?.name||'';$('#fwAmt').value=f?(f.raw||(f.unit==='share'?pctTxt(f.amt):String(f.amt))):'';$('#fwUnit').value=f?.unit||'usd';$('#fwPer').value=f?.per||'month';
+ $('#fwDel').hidden=!f;fwDelArm=0;$('#fwDel').textContent='Delete';$('#fwMsg').textContent='';$('#fwMore').hidden=!!f;fwSetDir(f?.dir||'out');$('#fwDlg').showModal();$('#fwName').focus()}
+function fwSave(more){const r=fwRead(),msg=$('#fwMsg');if(r.err){msg.textContent=r.err;$('#fwAmt').focus();return}
+ const item={id:fwEdit?.id||uid(),name:($('#fwName').value.trim()||(fwDir==='in'?'Money in':'Money out')).slice(0,40),dir:fwDir,amt:r.amt,unit:r.unit,per:r.unit==='share'?'month':$('#fwPer').value,raw:r.raw};
+ const wasSample=M.isSample;if(!wasSample&&!fwEdit&&(M.flows||[]).length>=50){msg.textContent='You can add up to 50. Combine some, like \u201cGroceries\u201d for all food shopping.';return}
+ edited();M.flows=M.flows||[];const i=wasSample?-1:M.flows.findIndex(x=>x.id===item.id);if(i>=0)M.flows[i]=item;else M.flows.push(item);
+ save();render();window.TTtoast?.(`${item.name} saved`);
+ if(more){fwEdit=null;fwAuto=false;$('#fwUnit').value='usd';$('#fwPer').value='month';$('#fwPerL').hidden=false;$('#fwName').value='';$('#fwAmt').value='';$('#fwPrev').textContent='';msg.textContent=`Saved ${item.name}. Add the next one.`;$('#fwName').focus()}else $('#fwDlg').close()}
+$('#mAddFlow').onclick=()=>openFlow();
+$('#mFlows').addEventListener('click',e=>{const b=e.target.closest('[data-flow]');if(b)openFlow((M.flows||[]).find(f=>f.id===b.dataset.flow))});
+$('#fwDlg').addEventListener('click',e=>{const b=e.target.closest('[data-dir]');if(b)fwSetDir(b.dataset.dir)});
+$('#fwAmt').addEventListener('input',()=>{const p=parseAmt($('#fwAmt').value);if(p){if(p.sign<0&&fwDir!=='out')fwSetDir('out');else if(p.sign>0&&fwDir!=='in')fwSetDir('in');
+  if(p.kind==='pct'||(p.kind==='frac'&&p.v<=1)){if($('#fwUnit').value!=='share'){$('#fwUnit').value='share';fwAuto=true}}
+  else if(fwAuto&&(p.kind==='mixed'||(p.kind==='dec'&&p.v>1))){$('#fwUnit').value='usd';fwAuto=false}}fwPreview()});
+$('#fwUnit').onchange=()=>{fwAuto=false;fwPreview()};$('#fwPer').onchange=fwPreview;
+$('#fwCancel').onclick=()=>$('#fwDlg').close();
+$('#fwMore').onclick=()=>fwSave(true);
+$('#fwForm').addEventListener('submit',e=>{e.preventDefault();fwSave(false)});
+$('#fwDel').onclick=()=>{if(Date.now()-fwDelArm>4000){fwDelArm=Date.now();$('#fwDel').textContent='Press again to delete';setTimeout(()=>$('#fwDel').textContent='Delete',4000);return}
+ const wasSample=M.isSample;edited();if(!wasSample)M.flows=M.flows.filter(f=>f.id!==fwEdit.id);save();$('#fwDlg').close();render()};
 
 function renderYear(ps,base){const Y=yearAhead(ps,base),keys=['once','subs','bills','loans'],tot=Y.map(m=>keys.reduce((s,k)=>s+m[k],0)),max=niceMax(Math.max(...tot)),all=tot.reduce((a,b)=>a+b,0);
  if(!all){$('#mYear').innerHTML='<p class="mempty">Add subscriptions, bills or loans to see the year ahead.</p>';$('#mYearW').textContent='';return}
@@ -3695,26 +3796,26 @@ $('#mfDel').onclick=()=>{if(Date.now()-delArm>4000){delArm=Date.now();$('#mfDel'
  const wasSample=M.isSample;edited();if(!wasSample){if(kind==='loan')M.loans=M.loans.filter(l=>l.id!==editing.id);else M.goals=M.goals.filter(g=>g.id!==editing.id)}save();$('#mDlg').close();render()};
 $('#mForm').onsubmit=e=>{e.preventDefault();const name=$('#mfName').value.trim(),msg=$('#mfMsg');if(!name){msg.textContent='Give it a name.';return}
  let item;
- if(kind==='loan'){const b=num($('#mfBal').value),a=num($('#mfApr').value,0,999),p=num($('#mfPay').value);
+ if(kind==='loan'){const b=amtIn($('#mfBal').value),a=rateIn($('#mfApr').value),p=amtIn($('#mfPay').value);
   if(b==null||a==null||p==null){msg.textContent='Fill in the amount owed, the rate (0 if none, up to 999%) and the monthly payment.';return}
   item={id:editing?.id||uid(),name:name.slice(0,40),type:$('#mfType').value,balance:b,apr:a,payment:p}}
- else{const t=num($('#mfTarget').value),s=num($('#mfSaved').value||0),m=num($('#mfMonthly').value||0);if(!t){msg.textContent='Enter how much the goal is.';return}if(s==null||m==null){msg.textContent='Check the amounts.';return}
+ else{const t=amtIn($('#mfTarget').value),s=amtIn($('#mfSaved').value||'0'),m=amtIn($('#mfMonthly').value||'0');if(!t){msg.textContent='Enter how much the goal is.';return}if(s==null||m==null){msg.textContent='Check the amounts.';return}
   item={id:editing?.id||uid(),name:name.slice(0,40),target:t,saved:s,monthly:m}}
  const wasSample=M.isSample;edited();const list=kind==='loan'?M.loans:M.goals,i=wasSample?-1:list.findIndex(x=>x.id===item.id);if(i>=0)list[i]=item;else list.push(item);
  save();$('#mDlg').close();render();window.TTtoast?.(`${item.name} saved`)};
-$('#mInc').addEventListener('change',()=>{const v=num($('#mInc').value);if(v==null)return;edited();M.income=v;save();render()});
-$('#mInc').addEventListener('input',()=>{const v=num($('#mInc').value);if(v==null)return;const keep=M.isSample;if(!keep){M.income=v;render()}});
+$('#mInc').addEventListener('change',()=>{const raw=$('#mInc').value.trim(),v=raw?amtIn(raw,0,1e8):0;if(v==null){$('#mIncS').textContent='Type an amount like 3400, 3,400.50 or 3400 1/2.';return}$('#mIncS').textContent='Your main pay, after tax. Add other money in below.';edited();M.income=v;save();render()});
+$('#mInc').addEventListener('input',()=>{const v=amtIn($('#mInc').value,0,1e8);if(v==null)return;const keep=M.isSample;if(!keep){M.income=v;render()}});
 $('#mExtra').addEventListener('input',render);
-$('#mClear').onclick=()=>{M={income:0,isSample:false,loans:[],goals:[]};save();render();$('#mInc').focus()};
+$('#mClear').onclick=()=>{M={income:0,isSample:false,loans:[],goals:[],flows:[]};save();render();$('#mInc').focus()};
 
 /* routing */
 function route(){const on=location.hash==='#cashflow';$('#v-money').hidden=!on;if(on)render();else hideTip()}
 addEventListener('hashchange',route);route();
 addEventListener('tt:render',()=>{if(!$('#v-money').hidden)render()});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$('#v-money').hidden)render()},150)});
-function summary(){const ps=payments(),{subs,bills}=sumCat(ps),loanPay=M.loans.reduce((s,l)=>s+(l.balance>0?l.payment:0),0),saving=M.goals.reduce((s,g)=>s+(g.saved<g.target?g.monthly:0),0);
- const committed=subs+bills+loanPay+saving,owed=M.loans.reduce((s,l)=>s+l.balance,0),base=simulate(M.loans,0),hi=[...M.loans].filter(l=>l.balance>0&&l.apr>0).sort((a,b)=>b.apr-a.apr)[0],st=M.loans.filter(stuck);
- return{income:M.income,subs,bills,loanPay,saving,committed,left:M.income-committed,owed,loans:M.loans.length,months:base.months,never:base.never||st.length>0,stuck:st.map(l=>l.name),interest:base.interest,when:whenIn(base.months),dur:dur(base.months),hi:hi?{name:hi.name,apr:hi.apr}:null,sample:M.isSample,goals:M.goals.map(g=>({name:g.name,need:Math.max(0,g.target-g.saved),monthly:g.monthly})),fmt:$m}}
+function summary(){const ps=payments(),{subs,bills}=sumCat(ps),loanPay=M.loans.reduce((s,l)=>s+(l.balance>0?l.payment:0),0),saving=M.goals.reduce((s,g)=>s+(g.saved<g.target?g.monthly:0),0),FT=flowTotals();
+ const committed=subs+bills+loanPay+saving+FT.outTot,owed=M.loans.reduce((s,l)=>s+l.balance,0),base=simulate(M.loans,0),hi=[...M.loans].filter(l=>l.balance>0&&l.apr>0).sort((a,b)=>b.apr-a.apr)[0],st=M.loans.filter(stuck);
+ return{income:FT.totalIn,other:FT.outTot,otherIn:FT.inTot,subs,bills,loanPay,saving,committed,left:FT.totalIn-committed,owed,loans:M.loans.length,months:base.months,never:base.never||st.length>0,stuck:st.map(l=>l.name),interest:base.interest,when:whenIn(base.months),dur:dur(base.months),hi:hi?{name:hi.name,apr:hi.apr}:null,sample:M.isSample,goals:M.goals.map(g=>({name:g.name,need:Math.max(0,g.target-g.saved),monthly:g.monthly})),fmt:$m}}
 window.TTmoney={get:()=>JSON.parse(JSON.stringify(M)),render,summary};
 }
 </script>
