@@ -1325,6 +1325,23 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
 #fwDlg form{padding:22px;display:grid;gap:12px}
 #fwDlg .admfield input,#fwDlg .admfield select{width:100%;box-sizing:border-box}
 #fwPerL[hidden]{display:none}
+
+/* policy pages + footer */
+.legal .lgnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.legal .lgnav a{padding:7px 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.legal .lgnav a[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.lgdoc{max-width:72ch;font-size:16px;line-height:1.6}
+.lgdoc h2{font-size:20px;margin:28px 0 6px;letter-spacing:-.01em}
+.lgdoc p,.lgdoc ul{margin:0 0 12px}.lgdoc ul{padding-left:22px}.lgdoc li{margin:4px 0}
+.lgdoc .lgdate{color:var(--mut);font-size:14px}
+.lgdoc .lgnote{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;color:var(--mut);font-size:14px}
+.lgcard{border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 12px;background:var(--card)}
+.lgcard h2{margin-top:0}
+.sitefoot{padding:18px max(4vw,16px) 28px;font-size:14px;color:var(--mut)}
+.sitefoot .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:16px}
+.sitefoot nav{display:flex;flex-wrap:wrap;gap:6px 16px}.sitefoot a{color:var(--mut)}.sitefoot a:hover{color:var(--ink)}
+@media(max-width:600px){.sitefoot{padding-bottom:96px}}
+@media print{.sitefoot,.legal .lgnav{display:none}}
 </style>
 <script>
 /* light / dark: runs first and on its own, so the switch works even if anything else on the page fails.
@@ -1686,6 +1703,14 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
             <li>Copy the client ID here, press <b>Save settings</b>, then publish.</li>
             <li>While the app is in testing, only the test users you add (up to 100) can sign in. To open it to everyone, publish the app in Google Auth Platform; Google reviews apps that ask for calendar access, which can take a few weeks.</li>
           </ol></details>
+        <h3>Business details for your policy pages</h3>
+        <p class="hint">Shown on Terms, Privacy, Refunds and Contact, which are linked at the bottom of every page. Stripe checks your site for these before it lets you take real payments.</p>
+        <label class="admfield">Business or owner name<input id="stBiz" maxlength="80" placeholder="Vibling"></label>
+        <label class="admfield">Support email<input id="stMail" type="email" maxlength="120" placeholder="help@example.com" autocapitalize="off" spellcheck="false"></label>
+        <p class="hint">Shown publicly on the Contact page. Use an address you don’t mind sharing.</p>
+        <label class="admfield">State and country<input id="stPlace" maxlength="60" placeholder="California, USA"></label>
+        <label class="admfield">Stripe customer portal link<input id="stPortal" type="url" placeholder="https://billing.stripe.com/p/login/…" autocapitalize="off" spellcheck="false"></label>
+        <p class="hint">In Stripe: Settings, then Billing, then Customer portal, then copy the login link. People use it to cancel or change their plan.</p>
         <div class="acts"><button class="btn pri" type="button" id="stSave">Save settings</button><span class="hint" id="stMsg" role="status"></span></div>
         <h3>Owner passcode</h3>
         <p class="hint">Whoever knows it can open Admin and is never charged. A new passcode takes effect everywhere once you publish.</p>
@@ -1904,6 +1929,12 @@ html.standalone .nav{top:calc(env(safe-area-inset-top) + 6px)}
     <button class="ios-btn" type="button" id="phDone">Done</button>
   </section>
 </dialog>
+<div id="v-legal" hidden><div class="wrap pagewrap legal">
+  <header class="phead"><h1 id="lgH">Terms</h1><p class="lede" id="lgLede"></p></header>
+  <nav class="lgnav" aria-label="Policies"><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#refunds">Refunds</a><a href="#contact">Contact</a></nav>
+  <article class="lgdoc" id="lgDoc"></article>
+</div></div>
+<footer class="sitefoot"><div class="wrap"><span>© <span id="ftYr"></span> <span id="ftName">Vibling</span></span><nav aria-label="Policies"><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#refunds">Refunds</a><a href="#contact">Contact</a></nav></div></footer>
 <button id="gBtn" type="button" aria-expanded="false" aria-controls="guide"><i>?</i><span>Ask the guide</span></button>
 <section id="guide" hidden aria-label="Trial guide">
   <div class="ghd"><b>Guide</b><small id="gMode"></small><button class="btn sm" type="button" id="gX" aria-label="Close guide">✕</button></div>
@@ -2656,7 +2687,7 @@ let assetsApi=null,content={regions:{},accent:'blue',layout:{}},trContent={regio
 
 /* tabs */
 const tabInView=()=>{const t=document.querySelector('.tabs a[aria-current=page]'),bar=t?.parentElement;if(t&&bar&&bar.scrollWidth>bar.clientWidth)bar.scrollTo({left:t.offsetLeft-(bar.clientWidth-t.offsetWidth)/2,behavior:'smooth'})};
-const OTHER_VIEWS=['start','code','admin','forum','get','cashflow'];
+const OTHER_VIEWS=['start','code','admin','forum','get','cashflow','terms','privacy','refunds','contact'];
 function route(){
  const h=location.hash.slice(1);
  if(OTHER_VIEWS.includes(h)){$('#v-about').hidden=true;$('#v-trials').hidden=true;$('#v-calendar').hidden=true;document.body.dataset.view=h;$$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+h?'page':'false'));tabInView();return}
@@ -2957,6 +2988,8 @@ const normCfg=c=>{c=c&&typeof c==='object'?c:{};const o={payUrl:/^https:\/\//.te
  const gid=String(c.google?.clientId||'').trim();o.google={clientId:/^[\w.-]+\.apps\.googleusercontent\.com$/.test(gid)?gid:''};
  o.siteUrl=/^https:\/\/[^\s"'<>]+$/.test(c.siteUrl||'')?String(c.siteUrl).slice(0,300).replace(/\/?$/,'/'):'';
  const rp=String(c.repo||'').trim();o.repo=/^[\w.-]+\/[\w.-]+$/.test(rp)?rp.slice(0,120):'';
+ const bz=c.biz&&typeof c.biz==='object'?c.biz:{},em=String(bz.email||'').trim();
+ o.biz={name:clip(bz.name,80),email:/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(em)?em.slice(0,120):'',place:clip(bz.place,60),portal:/^https:\/\/[^\s"'<>]+$/.test(bz.portal||'')?String(bz.portal).slice(0,300):''};
  return o};
 const dlLinks=()=>cfg.repo?{win:`https://github.com/${cfg.repo}/releases/latest/download/Vibling-Setup.exe`,mac:`https://github.com/${cfg.repo}/releases/latest/download/Vibling.dmg`,page:`https://github.com/${cfg.repo}/releases/latest`}:null;
 const appUrl=()=>VB.siteUrl()||cfg.siteUrl||location.href.split('#')[0];
@@ -3150,6 +3183,7 @@ function answer(raw){
  const q=fixWords(raw.toLowerCase().trim());let m;
  if(/^(hi|hello|hey|yo)\b/.test(q))return{t:`Hi${prof.name?' '+prof.name:''}! Ask me what\u2019s due, or tell me to add or mark something.`};
  if(/^(undo|undo that|take that back)\b/.test(q)){window.TT?.undo();return{t:'Undone.'}}
+ if((m=q.match(/\b(privacy|terms|refunds?|contact)\b/))&&(/\b(go|open|show|take me|view|see|read|page)\b|\bpolic(y|ies)\b|terms of/.test(q)||q===m[1])){const pg={privacy:'privacy',terms:'terms',refund:'refunds',refunds:'refunds',contact:'contact'}[m[1]];location.hash='#'+pg;return{t:`Opened ${({privacy:'the Privacy policy',terms:'the Terms',refunds:'the Refund policy',contact:'Contact'})[pg]}.`}}
  if(/\bdark\b/.test(q)&&!/\bwhat\b/.test(q)){setTheme('dark',true);return{t:'Switched to dark mode.'}}
  if(/\blight (mode|theme)\b|^light$/.test(q)){setTheme('light',true);return{t:'Switched to light mode.'}}
  if(/\b(theme|mode)\b/.test(q)){$('#themeBtn').click();return{t:`Switched to ${curTheme()} mode.`}}
@@ -3227,11 +3261,12 @@ function answer(raw){
   return{t:`You\u2019re paying about ${money(s.monthly)} a month across ${subs.length} subscription${subs.length===1?'':'s'} and bill${subs.length===1?'':'s'}.${s.saved?` Cancelling has saved you ${money(s.saved)} a month.`:''}`,b:[['See subscriptions',go('#trials','sub')]]}}
  if(/\b(saved|saving)\b/.test(q)){const s=window.TT.stats();return{t:s.saved?`You\u2019ve saved ${money(s.saved)} a month by cancelling.`:'Nothing saved yet. Cancel a trial or subscription and mark it here to start counting.'}}
  // navigation
- const nav=[[/\b(cash ?flow|money|budget|loans?|debts?|savings?|income|interest|apr)\b/,'Cash flow',go('#cashflow')],[/\b(settings?|preferences)\b/,'Settings',()=>window.TTsettings?.()],[/\b(forum|community)\b/,'Forum',go('#forum')],[/\b(about|info|what is this)\b/,'About page',go('#about')],[/\b(setup|set up|onboard|get started|profile|my name)\b/,'Setup',()=>{window.TTstartSetup();location.hash='#start'}],[/\b(plan|plans|pro|upgrade|pricing|price of pro|unlock|limit)\b/,'Plans',openPay],[/\b(code|source)\b/,'Code',()=>{admSec='code';location.hash='#admin'}],[/\b(admin|owner|dashboard settings)\b/,'Admin',()=>{location.hash='#admin'}],[/\b(help|faq|questions)\b/,'Forum',go('#forum')],[/\b(get the app|download|install|desktop app|windows|mac app|ipad app)\b/,'Get the app',go('#get')],[/\b(sync|google calendar)\b/,'Calendar sync',()=>{location.hash='#calendar';setTimeout(()=>window.TTcal?.sync(),150)}],[/\b(subscriptions?|subs)\b/,'Subscriptions',go('#trials','sub')],[/\b(bills?)\b/,'Bills',go('#trials','bill')],[/\b(trials?)\b/,'Trials',go('#trials','trial')],[/\b(done|history|cancelled|paid ones|archive)\b/,'Done',go('#trials','done')],[/\b(calendar|schedule|events?)\b/,'Calendar',go('#calendar')],[/\b(ics|phone reminder|remind)/,'',null],[/\b(payments?|home|dashboard|list|main)\b/,'My payments',go('#trials','all')]];
+ const nav=[[/\b(privacy|privacy policy)\b/,'Privacy policy',go('#privacy')],[/\b(terms|terms of (use|service))\b/,'Terms',go('#terms')],[/\b(refunds?|refund policy)\b/,'Refund policy',go('#refunds')],[/\b(contact|contact us|support email)\b/,'Contact',go('#contact')],[/\b(cash ?flow|money|budget|loans?|debts?|savings?|income|interest|apr)\b/,'Cash flow',go('#cashflow')],[/\b(settings?|preferences)\b/,'Settings',()=>window.TTsettings?.()],[/\b(forum|community)\b/,'Forum',go('#forum')],[/\b(about|info|what is this)\b/,'About page',go('#about')],[/\b(setup|set up|onboard|get started|profile|my name)\b/,'Setup',()=>{window.TTstartSetup();location.hash='#start'}],[/\b(plan|plans|pro|upgrade|pricing|price of pro|unlock|limit)\b/,'Plans',openPay],[/\b(code|source)\b/,'Code',()=>{admSec='code';location.hash='#admin'}],[/\b(admin|owner|dashboard settings)\b/,'Admin',()=>{location.hash='#admin'}],[/\b(help|faq|questions)\b/,'Forum',go('#forum')],[/\b(get the app|download|install|desktop app|windows|mac app|ipad app)\b/,'Get the app',go('#get')],[/\b(sync|google calendar)\b/,'Calendar sync',()=>{location.hash='#calendar';setTimeout(()=>window.TTcal?.sync(),150)}],[/\b(subscriptions?|subs)\b/,'Subscriptions',go('#trials','sub')],[/\b(bills?)\b/,'Bills',go('#trials','bill')],[/\b(trials?)\b/,'Trials',go('#trials','trial')],[/\b(done|history|cancelled|paid ones|archive)\b/,'Done',go('#trials','done')],[/\b(calendar|schedule|events?)\b/,'Calendar',go('#calendar')],[/\b(ics|phone reminder|remind)/,'',null],[/\b(payments?|home|dashboard|list|main)\b/,'My payments',go('#trials','all')]];
  const how=/\b(how|can|where|what does|help|why)\b/.test(q);
  if(!how&&/\b(go|open|show|take me|view|see|navigate|switch)\b/.test(q)){for(const[re,l,f]of nav)if(f&&re.test(q)&&((l!=='Code'&&l!=='Admin')||isOwner)){f();return{t:`Opened ${l}.`}}}
  // how-to answers
- const FAQ=[[/\bwhat(\u2019s|'s| is| does)? (is )?(vibling|this app|this site|this)\b( for| do)?|\bwhat.*\bvibling\b.*\bfor\b/,'Vibling keeps every free trial, subscription and bill in one list and warns you before each one charges you, so you can cancel what you don\u2019t want in time. Cash flow then shows where your money goes, what you owe and when you\u2019ll reach your goals, in plain words.',[['About Vibling',go('#about')],['My payments',go('#trials','all')]]],
+ const FAQ=[[/\b(refunds?|money back|privacy|terms|contact (you|us|the team|support|someone)|email (you|support|the team)|customer (support|service))\b/,'Terms, Privacy, Refunds and Contact are linked at the bottom of every page. You can get a refund within 14 days of your first payment on a plan, or any time you were charged by mistake.',[['Refund policy',go('#refunds')],['Contact',go('#contact')],['Privacy',go('#privacy')]]],
+  [/\bwhat(\u2019s|'s| is| does)? (is )?(vibling|this app|this site|this)\b( for| do)?|\bwhat.*\bvibling\b.*\bfor\b/,'Vibling keeps every free trial, subscription and bill in one list and warns you before each one charges you, so you can cancel what you don\u2019t want in time. Cash flow then shows where your money goes, what you owe and when you\u2019ll reach your goals, in plain words.',[['About Vibling',go('#about')],['My payments',go('#trials','all')]]],
   [/cancel.*(for me|automatic|myself)|can it cancel|does it cancel/,'I can\u2019t cancel things on other companies\u2019 sites. Save the cancel page link when you add a payment and it\u2019s one tap away, then mark it cancelled here.',[['Open my payments',go('#trials','all')]]],
   [/\b(sync|synch|google calendar|mac calendar|apple calendar|outlook|icloud|import|\.?ics)\b/,'In the Calendar tab, press Sync. Connect Google Calendar to see your Google events in Vibling and send your events and payments to Google. For Mac Calendar, add the same Google account on your Mac, or download the calendar file. For Outlook, download the calendar file and open it.',[['Open Sync',()=>{location.hash='#calendar';setTimeout(()=>window.TTcal?.sync(),150)}]]],
   [/\b(download|install|windows|mac ?app|macos|desktop app|ipad|tablet|home screen|android|chromebook|get the app)\b/,'Open Get the app. On Windows 11 or a Mac, download the Vibling app or press Install in Chrome or Edge. On an iPad or iPhone, open it in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome, tap the \u22ee menu, then Install app.',[['Get the app',go('#get')]]],
@@ -3252,9 +3287,70 @@ function answer(raw){
  return{t:'I\u2019m not sure about that one. I can:\n\u2022 add payments (\u201cadd rent $1200 monthly on the 1st\u201d)\n\u2022 mark them (\u201cmark music streaming paid\u201d)\n\u2022 answer \u201cwhat\u2019s due this week?\u201d, \u201cexplain my cash flow\u201d or \u201chow can I save money?\u201d\n\u2022 take you places (\u201copen settings\u201d, \u201cshow subscriptions\u201d)\nOr ask people in the Forum.',b:[['Ask in the Forum',()=>{location.hash='#forum';setTimeout(()=>window.TTforum?.newPost(raw),150)}]]}}
 function ask(q){bubble('u',q);let r;try{r=answer(q)}catch(e){r={t:'Something went wrong there. Try saying it another way.'}}bubble('a',r.t,r.b)}
 
+/* policy pages */
+const LEGAL=['terms','privacy','refunds','contact'],LEGAL_DATE='December 19, 2026';
+function renderLegal(){const k=location.hash.slice(1);if(!LEGAL.includes(k))return;
+ const B=cfg.biz||{},N=esc(B.name||'Vibling'),site=esc(appUrl()),mail=B.email?`<a href="mailto:${esc(B.email)}">${esc(B.email)}</a>`:'',
+  forum='<a href="#forum">Forum</a>',reach=mail?`email ${mail}`:'reply to your Stripe receipt email',
+  portal=B.portal?`<a href="${esc(B.portal)}" target="_blank" rel="noopener">manage your plan</a>`:'use the \u201cManage subscription\u201d link in your Stripe receipt email',
+  usd=v=>'$'+(Math.round(v*100)/100).toFixed(2),paid=PLANS.filter(p=>p.price>0),
+  plans='<ul>'+paid.map(p=>`<li><b>${esc(p.name)}</b>: ${usd(p.price)} a month for ${p.seats===1?'1 person':'up to '+p.seats+' people'}</li>`).join('')+'</ul>',
+  date=`<p class="lgdate">Last updated ${LEGAL_DATE}</p>`,fl=cfg.freeLimit;
+ const T={
+ terms:['Terms of use','The rules for using Vibling, in plain words.',`${date}
+<p>These terms are an agreement between you and ${N} (\u201cwe\u201d, \u201cus\u201d) about using Vibling: the website at ${site}, its installed versions, and the Windows and Mac apps. By using Vibling you agree to them. If you don\u2019t agree, please don\u2019t use it.</p>
+<h2>1. Who can use Vibling</h2><p>You need to be at least 13. If you\u2019re under 18, use Vibling with a parent or guardian\u2019s permission. Paid plans must be bought by an adult who can use the payment method.</p>
+<h2>2. The free plan</h2><p>Vibling is free for up to ${fl} running free trial${fl===1?'':'s'} at a time, with no time limit. Everything else in the free plan stays free.</p>
+<h2>3. Paid plans and billing</h2>${plans}
+<ul><li>Payments are handled by Stripe. We never see or store your full card number.</li>
+<li>Plans are charged in US dollars at the start of each month of service and <b>renew automatically every month until you cancel</b>. Tax is added where the law requires it.</li>
+<li>If we change a price, we\u2019ll tell you at least 30 days before your first payment at the new price. You can cancel before then.</li>
+<li>A group plan covers the number of people shown above. Please don\u2019t share its unlock code or access beyond that.</li>
+<li>If a payment fails, Stripe will try again. If it keeps failing, your plan may end and Vibling goes back to the free plan.</li></ul>
+<h2>4. Cancelling</h2><p>You can cancel any time: ${portal}. After you cancel you won\u2019t be charged again, and your plan stays active until the end of the month you\u2019ve already paid for. Your list is never deleted when a plan ends. Refunds are covered in the <a href="#refunds">Refund policy</a>.</p>
+<h2>5. Your list and backups</h2><p>Your list is saved on your own device, not on our servers. See the <a href="#privacy">Privacy policy</a>. If you clear your browser\u2019s data or lose the device, we can\u2019t get the list back, so use <b>Back up</b> in Settings now and then.</p>
+<h2>6. Reminders and money figures</h2><p>Vibling helps you remember dates and plan your money. It doesn\u2019t cancel anything for you, and reminders depend on your device, browser and calendar settings, so they can be late or missed. Always check the real end date and price with the company you\u2019re paying. Cash flow numbers are estimates to help you plan. They aren\u2019t financial, tax or legal advice.</p>
+<h2>7. The Forum</h2><p>Forum posts are stored on GitHub and anyone can read them. Don\u2019t post passwords, card or bank details, or other private information. Be kind and stay on topic. We can remove posts that break these rules. GitHub\u2019s own terms also apply to the Forum.</p>
+<h2>8. Fair use</h2><p>Don\u2019t try to break, overload or get around Vibling\u2019s limits or plans, don\u2019t use it to harm anyone, and don\u2019t resell it.</p>
+<h2>9. No guarantees, and limits on our responsibility</h2><p>We work hard to keep Vibling running and accurate, but it\u2019s provided \u201cas is\u201d, without promises that it will always be available or free of mistakes. As far as the law allows, we aren\u2019t responsible for indirect losses, such as a charge you meant to cancel, and our total responsibility to you is limited to what you paid us in the 12 months before the problem. Nothing here takes away rights you have under the law where you live.</p>
+<h2>10. Changes to these terms</h2><p>We may update these terms. We\u2019ll change the date at the top, and if a change affects paid plans, we\u2019ll tell you before it applies. Using Vibling after a change means you accept the new terms.</p>
+${B.place?`<h2>11. Governing law</h2><p>These terms are governed by the laws of ${esc(B.place)}.</p>`:''}
+<h2>${B.place?12:11}. Questions</h2><p>See <a href="#contact">Contact</a>.</p>`],
+ privacy:['Privacy policy','What Vibling knows about you, and where it goes.',`${date}
+<p>Short version: <b>your list stays on your device.</b> We don\u2019t have accounts, we don\u2019t sell data, and we don\u2019t run ads or trackers.</p>
+<h2>What stays on your device</h2><ul><li>Your trials, subscriptions, bills, calendar events and Cash flow numbers</li><li>The name and email you type in setup, which are used to personalise the app. They aren\u2019t sent to us.</li><li>Your settings, such as theme and reminder days</li></ul>
+<p>These are saved in your browser\u2019s storage on this device (or in the desktop app). Backups are files you download yourself. You can delete items at any time, or clear everything by clearing this site\u2019s data in your browser or removing the app. The guide also runs on your device: your questions aren\u2019t sent anywhere.</p>
+<h2>Cookies</h2><p>Essential storage keeps your list and setup. With your OK, one extra cookie remembers your light or dark choice. You can change this any time in Settings, under Cookie choices.</p>
+<h2>Services Vibling uses</h2><ul>
+<li><b>Hosting.</b> GitHub Pages hosts the website and GitHub hosts the app downloads. Like any website host, GitHub may log your IP address and browser details. See the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub privacy statement</a>.</li>
+<li><b>Fonts.</b> The website loads a font from Google Fonts, which receives your IP address.</li>
+<li><b>Payments.</b> When you buy a plan, Stripe collects your payment details and email. We can see your name, email, plan, payment history and the last 4 digits of your card in our Stripe account, and we use them only to run your plan, send receipts and help you. See the <a href="https://stripe.com/privacy" target="_blank" rel="noopener">Stripe privacy policy</a>.</li>
+<li><b>Google Calendar (only if you connect it).</b> You sign in with Google in your own browser. Vibling reads your calendar events and adds the reminders you ask for. That data goes directly between your device and Google, not to us. You can disconnect any time in your Google account.</li>
+<li><b>Mac Calendar (desktop app, only if you allow it).</b> The Mac app reads and writes your Calendar on your Mac. Nothing is sent to us.</li>
+<li><b>The Forum.</b> Reading the Forum loads public posts from GitHub. Posting opens GitHub, where you need a GitHub account, and your post is public. Device details are added only if you leave them in.</li>
+<li><b>Finding cancel pages.</b> When you search for how to cancel something, the service\u2019s name is sent to DuckDuckGo in a new tab.</li></ul>
+<h2>Children</h2><p>Vibling isn\u2019t meant for children under 13, and we don\u2019t knowingly collect information from them.</p>
+<h2>Your rights</h2><p>You control the data on your device. For information we hold through Stripe, you can ask to see, correct or delete it, as far as the law and our record-keeping duties allow. Just ${reach}.</p>
+<h2>Changes</h2><p>If this policy changes, we\u2019ll update the date at the top.</p>`],
+ refunds:['Refund policy','Cancelling, and when you get money back.',`${date}
+<h2>Cancel any time</h2><p>To cancel, ${portal}. You won\u2019t be charged again, and your plan stays active until the end of the month you\u2019ve paid for.</p>
+<h2>When we refund</h2><ul>
+<li><b>Changed your mind:</b> ask within <b>14 days</b> of your first payment on a plan and we\u2019ll refund that payment in full.</li>
+<li><b>Charged by mistake:</b> for example a double charge, or a charge after you cancelled. We refund that charge in full. Please ask within 60 days.</li>
+<li>Otherwise, payments for a month that has already started aren\u2019t refunded, but you keep your plan until that month ends.</li></ul>
+<h2>How to ask</h2><p>Please ${reach} with the email you paid with and the date of the charge. Don\u2019t post payment details in the Forum. Refunds go back to your original payment method and usually show up within 5 to 10 business days.</p>`],
+ contact:['Contact','How to reach the people behind Vibling.',`<div class="lgcard"><h2>Email</h2>${mail?`<p>${mail}</p><p class="hint">For billing, refunds or anything private. We try to reply within a few days.</p>`:`<p>For billing or refunds, reply to your Stripe receipt email.</p>${isOwner?'<p class="lgnote">Only you see this: add a support email in <a href="#admin" data-sec="settings">Admin, then Settings</a>, then publish. Stripe expects one on this page.</p>':''}`}</div>
+<div class="lgcard"><h2>Questions and problems</h2><p>Ask in the ${forum}. Others with the same question can find the answer there too.</p></div>
+<div class="lgcard"><h2>Your plan</h2><p>To change or cancel, ${portal}.</p></div>
+<p class="lgdate">${N}${B.place?' \u00b7 '+esc(B.place):''} \u00b7 ${site}</p>`]};
+ const [h,l,body]=T[k];$('#lgH').textContent=h;$('#lgLede').textContent=l;$('#lgDoc').innerHTML=body;document.title=h+' \u00b7 Vibling';
+ $$('.legal .lgnav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+k?'page':'false'))}
+$('#ftYr').textContent=new Date().getFullYear();
+
 /* routing for setup + storage */
 function route(){const h=location.hash;
  if(h==='#code'){admSec='code';location.replace('#admin');return}
+ const lg=LEGAL.includes(h.slice(1));$('#v-legal').hidden=!lg;if(lg)renderLegal();else if(/ \u00b7 Vibling$/.test(document.title))document.title='Vibling';
  $('#v-start').hidden=h!=='#start';$('#v-help').hidden=h!=='#forum';$('#v-get').hidden=h!=='#get';$('#v-admin').hidden=h!=='#admin';
  if(h==='#forum'){renderHelp();fLoad()}if(h==='#get')renderGet();if(h==='#admin')renderAdmin()}
 let codeLoaded=false,ownerKnown=false;
@@ -3273,7 +3369,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');i
  const s=e.target.closest('a[href="#admin"][data-sec]');if(s)admSec=s.dataset.sec});
 
 /* ===== config: plans, free limit, announcement ===== */
-function applyCfg(){for(const x of PLANS){const b=PLAN_BASE.find(y=>y.id===x.id),v=cfg.plans[x.id];x.name=v?.name||b.name;x.price=v?.price||b.price;x.seats=v?.seats||b.seats}
+function applyCfg(){if(!$('#v-legal').hidden)renderLegal();for(const x of PLANS){const b=PLAN_BASE.find(y=>y.id===x.id),v=cfg.plans[x.id];x.name=v?.name||b.name;x.price=v?.price||b.price;x.seats=v?.seats||b.seats}
  window.TT?.setFree?.(cfg.freeLimit);renderNotice();badge();if(!$('#v-admin').hidden&&isOwner)renderAdmin()}
 async function saveCfg(next){cfg=normCfg(next);put('config',JSON.stringify(cfg));applyCfg();
  if(cfgRef){try{await cfgRef.set({...cfg,updated:Date.now()});return'Saved. Publish to make it live for everyone.'}catch(e){return'Couldn\u2019t save just now. This device may be out of space.'}}return'Saved on this device'}
@@ -3296,7 +3392,9 @@ const DEF_FAQ=[
  {c:'pay',q:'Is Vibling free?',a:'Yes. The free plan tracks up to 5 running free trials and unlimited subscriptions and bills. Paid plans remove the trial limit.'},
  {c:'pay',q:'What plans are there?',a:'Personal is $2.50 a month for one person. Family is $10 for up to 5 people, Team $30 for up to 20, Group $60 for up to 50, and Organization $100 for up to 100. All are monthly and can be cancelled any time.'},
  {c:'pay',q:'I paid. How do I unlock my plan?',a:'Your receipt shows an unlock code. Press the plan badge at the top right, enter the code and press Unlock. On a group plan, everyone in the group uses the same code.'},
- {c:'pay',q:'How do I cancel a paid plan?',a:'Use the link in your Stripe receipt email to manage or cancel your subscription. Your list stays; you go back to the free plan\u2019s trial limit.'},
+ {c:'pay',q:'How do I cancel a paid plan?',a:'Use the link in your Stripe receipt email to manage or cancel your subscription. Your plan lasts until the end of the month you paid for. Your list stays; you go back to the free plan\u2019s trial limit.'},
+ {c:'pay',q:'Can I get a refund?',a:'Yes, within 14 days of your first payment on a plan, or any time you were charged by mistake. See the Refund policy, linked at the bottom of every page.'},
+ {c:'privacy',q:'Where can I read the privacy policy and terms?',a:'Terms, Privacy, Refunds and Contact are linked at the bottom of every page.'},
  {c:'apps',q:'Is there an app for Windows or Mac?',a:'Yes. Open Get the app and download Vibling for Windows 11 or macOS. You can also install it straight from Chrome or Edge with the Install button. Either way it gets its own window, icon and notifications, and works offline.'},
  {c:'apps',q:'Can I use it on my iPad or iPhone?',a:'Yes. Open the link in Safari, tap Share, then Add to Home Screen. On iPad the Share button is at the top right. It then opens full screen from its own icon, works offline, and can send notifications (iPadOS 16.4 or later). The layout adapts to touch, and the calendar keeps its sidebar in landscape.'},
  {c:'money',q:'Can I type fractions or percentages?',a:'Yes. In Cash flow, amounts can be decimals (45.50), fractions (3/4), mixed numbers (12 1/2) or percentages (15%). A percentage or a fraction like 1/3 counts as a share of your money in, so \u201cRent \u2212 1/3\u201d takes a third of what comes in. Start an amount with \u2212 for money out or + for money in. The line under the amount shows what it works out to before you save.'},
@@ -3447,15 +3545,18 @@ $('#pubCopy').onclick=async()=>{try{await navigator.clipboard.writeText(VB.owner
 let discArm=0;$('#pubDiscard').onclick=()=>{if(Date.now()-discArm>4000){discArm=Date.now();$('#pubDiscard').textContent='Press again to discard';setTimeout(()=>$('#pubDiscard').textContent='Discard unpublished changes',4000);return}
  VB.owner.discard();location.reload()};
 /* settings */
-function admSettings(){$('#stUrl').value=cfg.siteUrl||'';$('#stRepo').value=cfg.repo||'';$('#stGid').value=cfg.google.clientId||'';$('#stMsg').textContent='';stDl()}
+function admSettings(){$('#stBiz').value=cfg.biz.name;$('#stMail').value=cfg.biz.email;$('#stPlace').value=cfg.biz.place;$('#stPortal').value=cfg.biz.portal;$('#stUrl').value=cfg.siteUrl||'';$('#stRepo').value=cfg.repo||'';$('#stGid').value=cfg.google.clientId||'';$('#stMsg').textContent='';stDl()}
 function stDl(){const rp=$('#stRepo').value.trim();$('#stDl').innerHTML=/^[\w.-]+\/[\w.-]+$/.test(rp)?`Download buttons will point to <code>github.com/${esc(rp)}/releases/latest</code>. Build the apps with the workflow in that repository (see its README).`:'Add the repository that builds the Windows and Mac apps to show download buttons on Get the app.'}
 $('#stRepo').oninput=stDl;
 $('#stSave').onclick=async()=>{const url=$('#stUrl').value.trim(),rp=$('#stRepo').value.trim(),gid=$('#stGid').value.trim(),bad=[];
  if(url&&!/^https:\/\/[^\s"'<>]+$/.test(url))bad.push('the website address must start with https://');
  if(rp&&!/^[\w.-]+\/[\w.-]+$/.test(rp))bad.push('the repository looks like yourname/vibling');
  if(gid&&!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(gid))bad.push('the client ID ends in .apps.googleusercontent.com');
+ const biz={name:$('#stBiz').value.trim(),email:$('#stMail').value.trim(),place:$('#stPlace').value.trim(),portal:$('#stPortal').value.trim()};
+ if(biz.email&&!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(biz.email))bad.push('the support email looks like name@example.com');
+ if(biz.portal&&!/^https:\/\/[^\s"'<>]+$/.test(biz.portal))bad.push('the portal link must start with https://');
  if(bad.length){$('#stMsg').textContent='Check: '+bad.join('; ')+'.';return}
- $('#stMsg').textContent=await saveCfg({...cfg,siteUrl:url,repo:rp,google:{clientId:gid}});renderPubBar()};
+ $('#stMsg').textContent=await saveCfg({...cfg,siteUrl:url,repo:rp,google:{clientId:gid},biz});renderPubBar();if(LEGAL.includes(location.hash.slice(1)))renderLegal()};
 $('#stCodeSave').onclick=async()=>{const c=$('#stCode').value.trim();if(c.length<6){$('#stCodeMsg').textContent='Use at least 6 characters.';return}
  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('vibling-owner:'+c)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''));
  $('#stCodeMsg').textContent=(await saveCfg({...cfg,ownerHash:h})).replace(/^Saved/,'Passcode changed');$('#stCode').value=''};

@@ -107,3 +107,7 @@ That's fine to start with; to stop people sharing codes or to manage seats prope
 Vibling has no server and no analytics. Each person's payments, money numbers and calendar stay in their browser
 (or in the desktop app). **My payments**, then **Back up**, saves a file they can **Restore** on another device.
 Google Calendar sync talks directly from the person's device to Google.
+
+## Policy pages
+
+Terms, Privacy, Refunds and Contact are linked at the bottom of every page (`#terms`, `#privacy`, `#refunds`, `#contact`). Fill in your business name, support email, state and country, and Stripe customer portal link in **Admin → Settings**, then publish. Stripe checks your site for these before it turns on live payments. They're a plain-language starting point, not legal advice.
