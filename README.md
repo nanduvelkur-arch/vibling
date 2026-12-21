@@ -115,3 +115,7 @@ Terms, Privacy, Refunds and Contact are linked at the bottom of every page (`#te
 ## Vibling Next (preview)
 
 A rebuild of the tracker in React + TypeScript lives in [`app/`](app/). It has a redesigned dashboard, clickable summary cards, a calendar that stays in sync with the Coming Up list, an add/edit panel with cancel-by deadlines and reminders, calendar export with alarms, page customization, Help and Admin (JSON/CSV import and export). It's published at **https://nanduvelkur-arch.github.io/vibling/next/** next to the current site, which is unchanged. See [`app/ENGINEERING.md`](app/ENGINEERING.md) for how it works.
+
+## Vercel
+
+`vercel.json` makes Vercel serve the same site as GitHub Pages: it builds `app/` into `web/next/` and publishes `web/`. In the Vercel project, leave **Root Directory** empty and set **Framework Preset** to **Other** so this file is used.
