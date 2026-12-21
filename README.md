@@ -116,7 +116,7 @@ Google Calendar sync talks directly from the person's device to Google.
 
 ## Policy pages
 
-Terms, Privacy, Refunds, Contact and Get the app are pages of the main site (`/#/terms`, `/#/privacy`, `/#/refunds`, `/#/contact`, `/#/get`), linked at the bottom of every page. The old addresses (`/#terms` and so on) open them too. They read your business name, support email, state and country, and Stripe customer portal link from `site.json`. Fill in your business name, support email, state and country, and Stripe customer portal link in the classic site's **Admin → Settings**, then publish. Stripe checks your site for these before it turns on live payments. They're a plain-language starting point, not legal advice.
+Terms, Privacy, Refunds and Contact are pages of the main site, and so is Download (the Download button in the top bar) (`/#/terms`, `/#/privacy`, `/#/refunds`, `/#/contact`, `/#/get`), linked at the bottom of every page. The old addresses (`/#terms` and so on) open them too. They read your business name, support email, state and country, and Stripe customer portal link from `site.json`. Fill in your business name, support email, state and country, and Stripe customer portal link in the classic site's **Admin → Settings**, then publish. Stripe checks your site for these before it turns on live payments. They're a plain-language starting point, not legal advice.
 
 ## Vercel
 

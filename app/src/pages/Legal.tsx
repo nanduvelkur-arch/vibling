@@ -12,7 +12,7 @@ export const LEGAL_PAGES: { id: LegalId; label: string }[] = [
   { id: 'privacy', label: 'Privacy' },
   { id: 'refunds', label: 'Refunds' },
   { id: 'contact', label: 'Contact' },
-  { id: 'get', label: 'Get the app' },
+  { id: 'get', label: 'Download' },
 ];
 const UPDATED = 'December 21, 2026';
 const DEFAULT_REPO = 'nanduvelkur-arch/vibling';
@@ -147,47 +147,126 @@ export function LegalPage({ id }: { id: LegalId }) {
       </>,
     },
     get: {
-      title: 'Get the app', lede: 'Vibling works in any browser. You can also install it.', body: <GetApp repo={biz.repo} />,
+      title: 'Download Vibling', lede: 'Free to download. It also works in any browser without installing.', body: <GetApp repo={biz.repo} />,
     },
   };
   const p = pages[id];
   useEffect(() => { document.title = `${p.title} · Vibling`; }, [p.title]);
   return (
     <div className="legal">
-      <nav className="legal-nav seg" aria-label="Policies">
-        {LEGAL_PAGES.map(l => <a key={l.id} href={`#/${l.id}`} aria-current={l.id === id ? 'page' : undefined}>{l.label}</a>)}
-      </nav>
+      {id !== 'get' && <nav className="legal-nav seg" aria-label="Policies">
+        {LEGAL_PAGES.filter(l => l.id !== 'get').map(l => <a key={l.id} href={`#/${l.id}`} aria-current={l.id === id ? 'page' : undefined}>{l.label}</a>)}
+      </nav>}
       <div className="page-head"><div><h1>{p.title}</h1><p className="sub">{p.lede}</p></div></div>
-      <article className="card"><div className="card-body prose legal-doc">{p.body}</div></article>
+      {id === 'get' ? p.body : <article className="card"><div className="card-body prose legal-doc">{p.body}</div></article>}
     </div>
   );
 }
 
+type OS = 'mac' | 'windows' | 'ios' | 'android';
+
+/** Best guess at the visitor's device, to put the right download first. */
+function detectOS(): OS | null {
+  const ua = navigator.userAgent;
+  const plat = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || '';
+  if (/iPhone|iPad|iPod/.test(ua) || (/Mac/.test(plat) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/.test(ua)) return 'android';
+  if (/Mac/.test(plat) || /Mac OS X/.test(ua)) return 'mac';
+  if (/Win/.test(plat) || /Windows/.test(ua)) return 'windows';
+  return null;
+}
+
+/** A step people often miss, made hard to overlook. */
+function Important({ children }: { children: ReactNode }) {
+  return <div className="important" role="note"><span className="important-tag"><I.Alert />Important</span><div>{children}</div></div>;
+}
+
 function GetApp({ repo }: { repo: string }) {
   const base = `https://github.com/${repo}/releases/latest`;
+  const os = detectOS();
+  const plats: { id: OS; name: string; file?: string; href?: string; size?: string; steps: ReactNode; note: ReactNode }[] = [
+    {
+      id: 'mac', name: 'Mac', file: 'Vibling.dmg', href: `${base}/download/Vibling.dmg`, size: 'about 170 MB',
+      steps: <ol className="dl-steps">
+        <li>Click <b>Download for Mac</b>.</li>
+        <li>Open <b>Vibling.dmg</b> from your Downloads and drag <b>Vibling</b> into <b>Applications</b>.</li>
+        <li>Open Vibling from Applications.</li>
+      </ol>,
+      note: <Important>
+        <p>The first time, your Mac says <b>“Vibling Not Opened”</b> because it can’t check the app yet. That’s expected. To open it:</p>
+        <ol className="dl-steps">
+          <li>Click <b>Done</b>.</li>
+          <li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>.</li>
+          <li>Scroll down and click <b>Open Anyway</b> next to Vibling, then enter your Mac password.</li>
+        </ol>
+        <p>You only do this once. If your Mac asks to install Rosetta, click <b>Install</b>.</p>
+      </Important>,
+    },
+    {
+      id: 'windows', name: 'Windows 10 and 11', file: 'Vibling-Setup.exe', href: `${base}/download/Vibling-Setup.exe`, size: 'about 80 MB',
+      steps: <ol className="dl-steps">
+        <li>Click <b>Download for Windows</b>.</li>
+        <li>Open <b>Vibling-Setup.exe</b> from your Downloads.</li>
+        <li>Vibling installs and opens. Later, find it in the <b>Start</b> menu.</li>
+      </ol>,
+      note: <Important>
+        <p>If Windows shows <b>“Windows protected your PC”</b>, click <b>More info</b>, then <b>Run anyway</b>. If your browser says the file isn’t commonly downloaded, choose <b>Keep</b>.</p>
+      </Important>,
+    },
+    {
+      id: 'ios', name: 'iPhone and iPad',
+      steps: <ol className="dl-steps">
+        <li>Open this website in <b>Safari</b>.</li>
+        <li>Tap the <b>Share</b> button (the square with an arrow).</li>
+        <li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      </ol>,
+      note: <Important><p>Use <b>Safari</b>. Other browsers on iPhone and iPad may not show Add to Home Screen.</p></Important>,
+    },
+    {
+      id: 'android', name: 'Android',
+      steps: <ol className="dl-steps">
+        <li>Open this website in <b>Chrome</b>.</li>
+        <li>Tap the <b>⋮</b> menu.</li>
+        <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>
+      </ol>,
+      note: <Important><p>Add Vibling from the <b>⋮</b> menu while you’re on this website. There’s nothing to download from a store.</p></Important>,
+    },
+  ];
+  const mine = plats.find(p => p.id === os);
+  const others = plats.filter(p => p !== mine);
   return (
-    <>
-      <div className="legal-cards">
-        <section className="card"><div className="card-body stack">
-          <h2>Windows 10 and 11</h2>
-          <p className="muted">Download, open the installer, and Vibling opens from the Start menu.</p>
-          <div className="acts"><a className="btn btn-primary" href={`${base}/download/Vibling-Setup.exe`}><I.Download />Download for Windows</a></div>
-        </div></section>
-        <section className="card"><div className="card-body stack">
-          <h2>Mac</h2>
-          <p className="muted">Open the download and drag Vibling to Applications. The first time, if your Mac says it can’t check the app, open System Settings, then Privacy & Security, and choose Open Anyway.</p>
-          <div className="acts"><a className="btn btn-primary" href={`${base}/download/Vibling.dmg`}><I.Download />Download for Mac</a></div>
-        </div></section>
-        <section className="card"><div className="card-body stack">
-          <h2>iPhone and iPad</h2>
-          <p className="muted">Open this site in Safari, tap Share, then Add to Home Screen.</p>
-        </div></section>
-        <section className="card"><div className="card-body stack">
-          <h2>Android, Chrome and Edge</h2>
-          <p className="muted">Open the browser menu and choose Install app or Add to Home screen.</p>
-        </div></section>
+    <div className="get">
+      <section className="card get-hero"><div className="card-body">
+        <span className="brand-mark get-mark"><I.Logo /></span>
+        {mine ? <>
+          <h2>{mine.href ? `Vibling for ${mine.name}` : 'Add Vibling to your Home Screen'}</h2>
+          {mine.href
+            ? <a className="btn btn-primary btn-xl" href={mine.href}><I.Download />Download for {mine.id === 'mac' ? 'Mac' : 'Windows'}</a>
+            : <a className="btn btn-primary btn-xl" href={`#get-${mine.id}`}>See the 3 steps</a>}
+          {mine.file && <p className="muted small">{mine.file} · {mine.size} · free · latest version</p>}
+        </> : <h2>Choose your device</h2>}
+        <div className="get-others">
+          {plats.filter(p => p.href && p !== mine).map(p => <a key={p.id} className="btn" href={p.href}><I.Download />Download for {p.id === 'mac' ? 'Mac' : 'Windows'}</a>)}
+          {plats.filter(p => !p.href && p !== mine).map(p => <a key={p.id} className="btn" href={`#get-${p.id}`}>{p.name}</a>)}
+        </div>
+        <p className="muted small">Or keep using it right here in your browser: nothing to install.</p>
+      </div></section>
+
+      <div className="get-grid">
+        {[...(mine ? [mine] : []), ...others].map(p => (
+          <section key={p.id} id={`get-${p.id}`} className={`card get-card${p === mine ? ' mine' : ''}`}><div className="card-body stack">
+            <div className="get-card-head"><h2>{p.name}</h2>{p === mine && <span className="badge">Your device</span>}</div>
+            {p.steps}
+            {p.note}
+            {p.href && <div className="acts"><a className={`btn${p === mine ? ' btn-primary' : ''}`} href={p.href}><I.Download />Download {p.file}</a></div>}
+          </div></section>
+        ))}
       </div>
-      <p className="muted">All versions: {ext(base, 'release notes and downloads')}.</p>
-    </>
+
+      <section className="card"><div className="card-body prose">
+        <h2>Updating</h2>
+        <p>Download again and install over the old version. Your payments and settings stay. {ext(base, 'What’s new and all versions')}.</p>
+      </div></section>
+    </div>
   );
 }

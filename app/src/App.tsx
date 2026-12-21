@@ -15,21 +15,24 @@ import { BreakdownDialog, CustomizeDrawer, ExportDialog } from './ui/Panels';
 
 type Route = 'payments' | 'calendar' | 'cashflow' | 'about' | 'help' | 'admin' | LegalId;
 const ROUTES: { id: Route; label: string; short: string; icon: ReactNode }[] = [
-  { id: 'payments', label: 'My Payments', short: 'Payments', icon: <I.List /> },
-  { id: 'calendar', label: 'Calendar', short: 'Calendar', icon: <I.Calendar /> },
-  { id: 'cashflow', label: 'Cash flow', short: 'Cash flow', icon: <I.Chart /> },
   { id: 'about', label: 'About', short: 'About', icon: <I.Info /> },
-  { id: 'help', label: 'Help', short: 'Help', icon: <I.Help /> },
+  { id: 'calendar', label: 'Calendar', short: 'Calendar', icon: <I.Calendar /> },
+  { id: 'payments', label: 'Payments', short: 'Payments', icon: <I.List /> },
+  { id: 'cashflow', label: 'Cash flow', short: 'Cash flow', icon: <I.Chart /> },
   { id: 'admin', label: 'Admin', short: 'Admin', icon: <I.Shield /> },
 ];
-const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', cashflow: 'Cash flow', about: 'About', help: 'Help', admin: 'Admin', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Get the app' };
+/** Pages reached from the top bar's buttons rather than its tabs. */
+const OTHER_PAGES: Route[] = ['help'];
+/** The desktop app doesn't need a Download button. */
+const IN_DESKTOP_APP = /Electron/.test(navigator.userAgent);
+const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', cashflow: 'Cash flow', about: 'About', help: 'Help', admin: 'Admin', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Download' };
 const isLegal = (r: string): r is LegalId => LEGAL_PAGES.some(l => l.id === r);
 
 /** Hash routing (#/calendar) so the app works from any static host, GitHub Pages included. */
 function useRoute(): Route {
   const read = (): Route => {
     const h = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0] as Route;
-    return ROUTES.some(r => r.id === h) || isLegal(h) ? h : 'payments';
+    return ROUTES.some(r => r.id === h) || OTHER_PAGES.includes(h) || isLegal(h) ? h : 'payments';
   };
   const [route, setRoute] = useState<Route>(read);
   useEffect(() => {
@@ -51,7 +54,7 @@ function useShortcuts() {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable || overlay.kind !== 'none') return;
       const k = e.key.toLowerCase();
       if (Date.now() - g < 1200) {
-        const to = ({ p: 'payments', c: 'calendar', f: 'cashflow', h: 'help', a: 'admin', b: 'about' } as Record<string, Route>)[k];
+        const to = ({ p: 'payments', c: 'calendar', f: 'cashflow', h: 'help', a: 'admin', b: 'about', d: 'get' } as Record<string, Route>)[k];
         g = 0;
         if (to) { e.preventDefault(); location.hash = `#/${to}`; }
         return;
@@ -96,6 +99,8 @@ function Shell() {
             {ROUTES.map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}</a>)}
           </nav>
           <div className="top-right">
+            {!IN_DESKTOP_APP && <a className={`btn btn-download${route === 'get' ? ' on' : ''}`} href="#/get" title="Download Vibling for Mac, Windows, iPhone, iPad or Android"><I.Download /><span className="lbl">Download</span></a>}
+            <a className="btn btn-ghost btn-icon" href="#/help" aria-label="Help" title="Help" aria-current={route === 'help' ? 'page' : undefined}><I.Help /></a>
             <ThemeButton />
             <a className="user" href="#/admin" title="Workspace settings" aria-label={ws.displayName ? `Workspace of ${ws.displayName}` : 'Workspace settings'}>
               <span className="avatar" aria-hidden="true">{ws.displayName.trim().charAt(0).toUpperCase() || 'V'}</span>
@@ -133,6 +138,7 @@ function SiteFooter() {
   return (
     <footer className="sitefoot">
       <nav aria-label="Policies and more">
+        <a href="#/help">Help</a>
         {LEGAL_PAGES.map(l => <a key={l.id} href={`#/${l.id}`}>{l.label}</a>)}
         <a href="classic/">Classic Vibling</a>
       </nav>
