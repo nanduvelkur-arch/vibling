@@ -1,0 +1,207 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { addDays, compare, isPlainDate, todayLocal } from '../domain/dates';
+import { monthlyEquivalent, nextDue } from '../domain/recurrence';
+import { sampleItems } from '../domain/sample';
+import type { AppData, PaymentItem, PlainDate, Preferences, Workspace } from '../domain/types';
+import { emptyData, normalizeData } from '../domain/validate';
+
+/**
+ * App state: one reducer over a single serialisable `AppData` object, saved to
+ * localStorage after every change. Keeping everything in one plain object makes
+ * persistence, export/import, undo and cross-tab sync each a few lines.
+ */
+
+export const STORAGE_KEY = 'vibling.next.v1';
+
+export type Action =
+  | { type: 'add'; item: PaymentItem }
+  | { type: 'update'; item: PaymentItem }
+  | { type: 'delete'; id: string }
+  | { type: 'cancel'; id: string; today: PlainDate }
+  | { type: 'reactivate'; id: string }
+  | { type: 'markPaid'; id: string; today: PlainDate }
+  | { type: 'keepTrial'; id: string }
+  | { type: 'loadSample'; today: PlainDate }
+  | { type: 'removeSample' }
+  | { type: 'clearAll' }
+  | { type: 'import'; items: PaymentItem[]; mode: 'merge' | 'replace' }
+  | { type: 'prefs'; prefs: Partial<Preferences> }
+  | { type: 'workspace'; workspace: Partial<Workspace> }
+  | { type: 'notified'; keys: string[] }
+  | { type: 'replaceAll'; data: AppData };
+
+const stamp = <T extends PaymentItem>(i: T): T => ({ ...i, updatedAt: new Date().toISOString() });
+
+function mapItem(s: AppData, id: string, f: (i: PaymentItem) => PaymentItem): AppData {
+  return { ...s, items: s.items.map(i => (i.id === id ? stamp(f(i)) : i)) };
+}
+
+export function reducer(s: AppData, a: Action): AppData {
+  switch (a.type) {
+    case 'add': return { ...s, items: [...s.items, a.item] };
+    case 'update': return mapItem(s, a.item.id, () => a.item);
+    case 'delete': return { ...s, items: s.items.filter(i => i.id !== a.id) };
+    case 'cancel':
+      // Lock in the monthly amount at cancellation, so later price edits don't
+      // rewrite history. A trial's saving is the price it would have converted to.
+      return mapItem(s, a.id, i => ({ ...i, status: 'cancelled', cancelledAt: a.today, savedMonthlyAmount: monthlyEquivalent(i.amount, i.cadence) }));
+    case 'reactivate':
+      return mapItem(s, a.id, ({ cancelledAt: _c, paidAt: _p, ...i }) => ({ ...i, status: 'active', savedMonthlyAmount: 0 }));
+    case 'markPaid':
+      return mapItem(s, a.id, i => {
+        if (i.cadence.unit === 'once') return { ...i, status: 'paid', paidAt: a.today };
+        // Recurring: record this charge as paid; the next due date moves to the one after it.
+        const due = nextDue(i, a.today);
+        return due ? { ...i, paidThrough: due } : i;
+      });
+    case 'keepTrial':
+      // A trial that converted becomes an ordinary subscription anchored on its first charge.
+      return mapItem(s, a.id, ({ trialEndsAt, cancelByDate: _c, ...i }) => ({ ...i, type: 'subscription', dueDate: trialEndsAt ?? i.dueDate }));
+    case 'loadSample':
+      return { ...s, seeded: true, items: [...s.items.filter(i => !i.sample), ...sampleItems(a.today)] };
+    case 'removeSample': return { ...s, seeded: true, items: s.items.filter(i => !i.sample) };
+    case 'clearAll': return { ...s, seeded: true, items: [], notified: [] };
+    case 'import': {
+      if (a.mode === 'replace') return { ...s, items: a.items };
+      const byId = new Map(s.items.map(i => [i.id, i]));
+      for (const i of a.items) byId.set(i.id, i); // same id = update in place, so re-importing never duplicates
+      return { ...s, items: [...byId.values()] };
+    }
+    case 'prefs': return { ...s, prefs: { ...s.prefs, ...a.prefs } };
+    case 'workspace': return { ...s, workspace: { ...s.workspace, ...a.workspace } };
+    case 'notified': return { ...s, notified: [...s.notified, ...a.keys].slice(-500) };
+    case 'replaceAll': return a.data;
+  }
+}
+
+/** "Today", re-read every minute so the app rolls over at local midnight. `?today=2026-12-30` pins it for demos and tests. */
+function useToday(): PlainDate {
+  const pinned = new URLSearchParams(location.search).get('today');
+  const fixed = isPlainDate(pinned) ? pinned : null;
+  const [today, setToday] = useState<PlainDate>(() => fixed ?? todayLocal());
+  useEffect(() => {
+    if (fixed) return;
+    const t = setInterval(() => setToday(prev => { const now = todayLocal(); return now === prev ? prev : now; }), 60_000);
+    return () => clearInterval(t);
+  }, [fixed]);
+  return today;
+}
+
+function load(today: PlainDate): AppData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalizeData(JSON.parse(raw), today);
+  } catch { /* corrupt or blocked storage: start fresh rather than crash */ }
+  const d = emptyData();
+  // First visit: show a realistic dashboard. "Remove sample data" in Admin clears it for good.
+  return { ...d, seeded: true, items: sampleItems(today) };
+}
+
+interface Store {
+  data: AppData;
+  today: PlainDate;
+  dispatch: (a: Action) => void;
+  /** Dispatch and offer an Undo in a toast. */
+  act: (a: Action, message: string) => void;
+  toasts: Toast[];
+  toast: (message: string, undo?: () => void) => void;
+  dismissToast: (id: number) => void;
+  storageOk: boolean;
+}
+
+export interface Toast { id: number; message: string; undo?: () => void }
+
+const Ctx = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const today = useToday();
+  const [data, dispatch] = useReducer(reducer, today, load);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [storageOk, setStorageOk] = useState(true);
+  const fromOtherTab = useRef(false);
+
+  // Persist after every change (skipping changes that just arrived from another tab).
+  useEffect(() => {
+    if (fromOtherTab.current) { fromOtherTab.current = false; return; }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); setStorageOk(true); } catch { setStorageOk(false); }
+  }, [data]);
+
+  // Keep several open tabs in step.
+  useEffect(() => {
+    const on = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try { fromOtherTab.current = true; dispatch({ type: 'replaceAll', data: normalizeData(JSON.parse(e.newValue), today) }); } catch { /* ignore */ }
+    };
+    addEventListener('storage', on);
+    return () => removeEventListener('storage', on);
+  }, [today]);
+
+  // Theme + density live on <html> so CSS tokens switch everywhere at once.
+  useEffect(() => {
+    const el = document.documentElement;
+    if (data.prefs.theme === 'system') delete el.dataset.theme; else el.dataset.theme = data.prefs.theme;
+    el.dataset.density = data.prefs.density;
+  }, [data.prefs.theme, data.prefs.density]);
+
+  const nextId = useRef(1);
+  const dismissToast = useCallback((id: number) => setToasts(t => t.filter(x => x.id !== id)), []);
+  const toast = useCallback((message: string, undo?: () => void) => {
+    const id = nextId.current++;
+    setToasts(t => [...t.slice(-2), { id, message, undo }]);
+    setTimeout(() => dismissToast(id), undo ? 6000 : 3500);
+  }, [dismissToast]);
+
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const act = useCallback((a: Action, message: string) => {
+    const before = dataRef.current;
+    dispatch(a);
+    toast(message, () => dispatch({ type: 'replaceAll', data: before }));
+  }, [toast]);
+
+  const value = useMemo(() => ({ data, today, dispatch, act, toasts, toast, dismissToast, storageOk }), [data, today, act, toasts, toast, dismissToast, storageOk]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore(): Store {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useStore outside StoreProvider');
+  return s;
+}
+
+/**
+ * Browser notifications for reminders, while Vibling is open in a tab.
+ * For each upcoming key date and each reminder offset, fire once on the reminder
+ * day at or after the reminder hour. Calendar-file alarms are the reliable way to
+ * be reminded when the app is closed; this is a bonus.
+ */
+export function useReminderNotifications() {
+  const { data, today, dispatch } = useStore();
+  useEffect(() => {
+    if (!data.prefs.browserNotifications || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    const check = () => {
+      if (new Date().getHours() < data.prefs.reminderHour) return;
+      const fired: string[] = [];
+      for (const item of data.items) {
+        if (item.status !== 'active') continue;
+        const isTrial = item.type === 'trial' && item.trialEndsAt && compare(today, item.trialEndsAt) < 0;
+        const key = isTrial ? (item.cancelByDate ?? addDays(item.trialEndsAt!, -1)) : nextDue(item, today);
+        if (!key) continue;
+        for (const off of item.reminderOffsets) {
+          const id = `${item.id}:${key}:${off}`;
+          if (addDays(key, -off) !== today || data.notified.includes(id)) continue;
+          const when = off === 0 ? 'today' : off === 1 ? 'tomorrow' : `in ${off} days`;
+          new Notification(isTrial ? `Cancel ${item.title} ${when}` : `${item.title} is due ${when}`, {
+            body: isTrial ? 'Last day to cancel before the free trial turns into a paid plan.' : 'Open Vibling to see the details.',
+            tag: id,
+          });
+          fired.push(id);
+        }
+      }
+      if (fired.length) dispatch({ type: 'notified', keys: fired });
+    };
+    check();
+    const t = setInterval(check, 5 * 60_000);
+    return () => clearInterval(t);
+  }, [data.items, data.notified, data.prefs.browserNotifications, data.prefs.reminderHour, today, dispatch]);
+}

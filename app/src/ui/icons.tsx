@@ -1,0 +1,80 @@
+import type { SVGProps } from 'react';
+import type { EventKind } from '../domain/types';
+
+/** Minimal 16-unit stroke icons (Lucide-style geometry, drawn here so there's no icon dependency). */
+type P = SVGProps<SVGSVGElement>;
+const base = (p: P) => ({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true, ...p });
+
+export const I = {
+  Logo: (p: P) => <svg {...base(p)} strokeWidth={2.6}><path d="M6 7l6 11 6-11" /></svg>,
+  List: (p: P) => <svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18M7 15h4" /></svg>,
+  Calendar: (p: P) => <svg {...base(p)}><rect x="3" y="4.5" width="18" height="16" rx="3" /><path d="M3 9.5h18M8 3v3M16 3v3" /></svg>,
+  Info: (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>,
+  Help: (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.3M12 17h.01" /></svg>,
+  Shield: (p: P) => <svg {...base(p)}><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>,
+  Plus: (p: P) => <svg {...base(p)} strokeWidth={2.2}><path d="M12 5v14M5 12h14" /></svg>,
+  Search: (p: P) => <svg {...base(p)}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>,
+  X: (p: P) => <svg {...base(p)}><path d="M6 6l12 12M18 6L6 18" /></svg>,
+  Left: (p: P) => <svg {...base(p)}><path d="M15 6l-6 6 6 6" /></svg>,
+  Right: (p: P) => <svg {...base(p)}><path d="M9 6l6 6-6 6" /></svg>,
+  More: (p: P) => <svg {...base(p)}><circle cx="5" cy="12" r="1.2" fill="currentColor" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /><circle cx="19" cy="12" r="1.2" fill="currentColor" /></svg>,
+  Download: (p: P) => <svg {...base(p)}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>,
+  Upload: (p: P) => <svg {...base(p)}><path d="M12 15V4M7 9l5-5 5 5M5 20h14" /></svg>,
+  Bell: (p: P) => <svg {...base(p)}><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>,
+  Sliders: (p: P) => <svg {...base(p)}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>,
+  Check: (p: P) => <svg {...base(p)} strokeWidth={2.2}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>,
+  Ban: (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></svg>,
+  Trash: (p: P) => <svg {...base(p)}><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" /></svg>,
+  Edit: (p: P) => <svg {...base(p)}><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>,
+  External: (p: P) => <svg {...base(p)}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>,
+  Clock: (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>,
+  Hourglass: (p: P) => <svg {...base(p)}><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" /></svg>,
+  Alert: (p: P) => <svg {...base(p)}><path d="M12 3.5L2.5 20h19z" /><path d="M12 10v4.5M12 17.5h.01" /></svg>,
+  Card: (p: P) => <svg {...base(p)}><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M2.5 10h19M6.5 15h3" /></svg>,
+  Piggy: (p: P) => <svg {...base(p)}><path d="M5 11a7 6 0 0 1 12.5-2.5H20v4l-1.8.8a7 7 0 0 1-2.2 3.2V20h-3v-2h-3v2H7v-3.5A6 6 0 0 1 5 11z" /><path d="M15.5 10.5h.01M3 9.5c0 1 .8 1.5 2 1.5" /></svg>,
+  Repeat: (p: P) => <svg {...base(p)}><path d="M17 2l3 3-3 3M20 5H8a4 4 0 0 0-4 4v1M7 22l-3-3 3-3M4 19h12a4 4 0 0 0 4-4v-1" /></svg>,
+  Sun: (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></svg>,
+  Moon: (p: P) => <svg {...base(p)}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>,
+  Monitor: (p: P) => <svg {...base(p)}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>,
+  Undo: (p: P) => <svg {...base(p)}><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>,
+  Sparkle: (p: P) => <svg {...base(p)}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z" /></svg>,
+  Calc: (p: P) => <svg {...base(p)}><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></svg>,
+  Lock: (p: P) => <svg {...base(p)}><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>,
+  Inbox: (p: P) => <svg {...base(p)}><path d="M3 13l3-8h12l3 8v6H3z" /><path d="M3 13h5l1.5 2.5h5L16 13h5" /></svg>,
+};
+
+/**
+ * Legend markers. Each event kind has its own *shape* as well as colour, so the
+ * calendar reads correctly for colour-blind users and in print.
+ *   trial ends ◆   last day to cancel ▲   payment due ●   done ✓
+ */
+export function Marker({ kind, title }: { kind: EventKind; title?: string }) {
+  const shape = {
+    'trial-end': <path d="M12 3l9 9-9 9-9-9z" fill="currentColor" />,
+    'cancel-by': <path d="M12 3.5L22 20.5H2z" fill="currentColor" />,
+    payment: <circle cx="12" cy="12" r="8" fill="currentColor" />,
+    done: <><circle cx="12" cy="12" r="9.5" fill="currentColor" /><path d="M7.5 12.5l3 3 6-6.5" stroke="var(--surface)" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></>,
+  }[kind];
+  return (
+    <span className={`mk ${kind}`} title={title} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      <svg viewBox="0 0 24 24">{shape}</svg>
+    </span>
+  );
+}
+
+export const KIND_LABEL: Record<EventKind, string> = {
+  'trial-end': 'Trial ends',
+  'cancel-by': 'Last day to cancel a trial',
+  payment: 'Payment due',
+  done: 'Done',
+};
+
+export function Legend() {
+  return (
+    <div className="legend" aria-label="Calendar legend">
+      {(Object.keys(KIND_LABEL) as EventKind[]).map(k => (
+        <span key={k}><Marker kind={k} />{KIND_LABEL[k]}</span>
+      ))}
+    </div>
+  );
+}

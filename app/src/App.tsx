@@ -1,0 +1,133 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { AboutPage } from './pages/About';
+import { AdminPage } from './pages/Admin';
+import { CalendarPage } from './pages/CalendarPage';
+import { HelpPage } from './pages/Help';
+import { PaymentsPage } from './pages/Payments';
+import { StoreProvider, useReminderNotifications, useStore } from './state/store';
+import { UiProvider, useUi } from './state/ui';
+import { Toasts } from './ui/common';
+import { I } from './ui/icons';
+import { ItemDrawer } from './ui/ItemDrawer';
+import { BreakdownDialog, CustomizeDrawer, ExportDialog } from './ui/Panels';
+
+type Route = 'payments' | 'calendar' | 'about' | 'help' | 'admin';
+const ROUTES: { id: Route; label: string; short: string; icon: ReactNode }[] = [
+  { id: 'payments', label: 'My Payments', short: 'Payments', icon: <I.List /> },
+  { id: 'calendar', label: 'Calendar', short: 'Calendar', icon: <I.Calendar /> },
+  { id: 'about', label: 'About', short: 'About', icon: <I.Info /> },
+  { id: 'help', label: 'Help', short: 'Help', icon: <I.Help /> },
+  { id: 'admin', label: 'Admin', short: 'Admin', icon: <I.Shield /> },
+];
+const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', about: 'About', help: 'Help', admin: 'Admin' };
+
+/** Hash routing (#/calendar) so the app works from any static host, GitHub Pages included. */
+function useRoute(): Route {
+  const read = (): Route => {
+    const h = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0] as Route;
+    return ROUTES.some(r => r.id === h) ? h : 'payments';
+  };
+  const [route, setRoute] = useState<Route>(read);
+  useEffect(() => {
+    const on = () => { setRoute(read()); window.scrollTo(0, 0); };
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
+  useEffect(() => { document.title = `${TITLES[route]} · Vibling`; }, [route]);
+  return route;
+}
+
+/** Global keys: N = add, G then P/C/H/A/B = go to a page. Ignored while typing or when a panel is open. */
+function useShortcuts() {
+  const { overlay, open } = useUi();
+  useEffect(() => {
+    let g = 0;
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable || overlay.kind !== 'none') return;
+      const k = e.key.toLowerCase();
+      if (Date.now() - g < 1200) {
+        const to = ({ p: 'payments', c: 'calendar', h: 'help', a: 'admin', b: 'about' } as Record<string, Route>)[k];
+        g = 0;
+        if (to) { e.preventDefault(); location.hash = `#/${to}`; }
+        return;
+      }
+      if (k === 'g') { g = Date.now(); return; }
+      if (k === 'n') { e.preventDefault(); open({ kind: 'item', id: null }); }
+    };
+    addEventListener('keydown', on);
+    return () => removeEventListener('keydown', on);
+  }, [overlay.kind, open]);
+}
+
+function ThemeButton() {
+  const { data, dispatch } = useStore();
+  const order = ['system', 'light', 'dark'] as const;
+  const t = data.prefs.theme;
+  const next = order[(order.indexOf(t) + 1) % 3]!;
+  const label = { system: 'Theme: automatic', light: 'Theme: light', dark: 'Theme: dark' }[t];
+  return (
+    <button type="button" className="btn btn-ghost btn-icon" aria-label={`${label}. Switch to ${next}.`} title={label}
+      onClick={() => dispatch({ type: 'prefs', prefs: { theme: next } })}>
+      {t === 'light' ? <I.Sun /> : t === 'dark' ? <I.Moon /> : <I.Monitor />}
+    </button>
+  );
+}
+
+function Shell() {
+  const route = useRoute();
+  const { data } = useStore();
+  const { overlay, open, close } = useUi();
+  useShortcuts();
+  useReminderNotifications();
+  const ws = data.workspace;
+  const editing = overlay.kind === 'item' ? (overlay.id ? data.items.find(i => i.id === overlay.id) ?? null : null) : null;
+  return (
+    <div className="app">
+      <a className="skip" href="#main">Skip to content</a>
+      <header className="topbar">
+        <div className="topbar-in">
+          <a className="brand" href="#/payments" aria-label="Vibling home"><span className="brand-mark"><I.Logo /></span>Vibling</a>
+          <nav className="nav" aria-label="Main">
+            {ROUTES.map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}</a>)}
+          </nav>
+          <div className="top-right">
+            <span className="plan-pill" title="Your role and plan"><i /><span>{ws.role === 'owner' ? 'Owner' : 'Member'}<span className="long">{` · ${ws.plan}`}</span></span></span>
+            <ThemeButton />
+            <a className="user" href="#/admin" title="Workspace settings" aria-label={`Signed in as ${ws.displayName}`}>
+              <span className="avatar" aria-hidden="true">{ws.displayName.trim().charAt(0).toUpperCase() || 'V'}</span>
+              <span className="name">{ws.displayName}</span>
+            </a>
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: 'item', id: null })}><I.Plus />Add</button>
+          </div>
+        </div>
+      </header>
+      <main id="main" className="main" tabIndex={-1}>
+        {route === 'payments' && <PaymentsPage />}
+        {route === 'calendar' && <CalendarPage />}
+        {route === 'about' && <AboutPage />}
+        {route === 'help' && <HelpPage />}
+        {route === 'admin' && <AdminPage />}
+      </main>
+      <nav className="tabbar" aria-label="Main">
+        {ROUTES.map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.short}</a>)}
+      </nav>
+
+      {overlay.kind === 'item' && (overlay.id === null || editing) && <ItemDrawer key={overlay.id ?? 'new'} item={editing} initialType={overlay.type} onClose={close} />}
+      {overlay.kind === 'customize' && <CustomizeDrawer onClose={close} />}
+      {overlay.kind === 'export' && <ExportDialog ids={overlay.ids} onClose={close} />}
+      {overlay.kind === 'breakdown' && <BreakdownDialog which={overlay.which} onClose={close} />}
+      <Toasts />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <UiProvider>
+        <Shell />
+      </UiProvider>
+    </StoreProvider>
+  );
+}

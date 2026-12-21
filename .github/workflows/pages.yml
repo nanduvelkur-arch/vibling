@@ -1,10 +1,11 @@
 # Publishes the web app (the web folder) to GitHub Pages every time it changes on main.
+# Vibling Next (the app folder, React + TypeScript) is tested, built and published alongside it at /next/.
 # One-time setup: repository Settings > Pages > Build and deployment > Source: GitHub Actions.
 name: Publish website
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'app/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +23,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Test and build Vibling Next
+        working-directory: app
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Put Vibling Next at /next/
+        run: |
+          rm -rf web/next
+          cp -r app/dist web/next
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

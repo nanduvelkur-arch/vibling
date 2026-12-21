@@ -111,3 +111,7 @@ Google Calendar sync talks directly from the person's device to Google.
 ## Policy pages
 
 Terms, Privacy, Refunds and Contact are linked at the bottom of every page (`#terms`, `#privacy`, `#refunds`, `#contact`). Fill in your business name, support email, state and country, and Stripe customer portal link in **Admin → Settings**, then publish. Stripe checks your site for these before it turns on live payments. They're a plain-language starting point, not legal advice.
+
+## Vibling Next (preview)
+
+A rebuild of the tracker in React + TypeScript lives in [`app/`](app/). It has a redesigned dashboard, clickable summary cards, a calendar that stays in sync with the Coming Up list, an add/edit panel with cancel-by deadlines and reminders, calendar export with alarms, page customization, Help and Admin (JSON/CSV import and export). It's published at **https://nanduvelkur-arch.github.io/vibling/next/** next to the current site, which is unchanged. See [`app/ENGINEERING.md`](app/ENGINEERING.md) for how it works.

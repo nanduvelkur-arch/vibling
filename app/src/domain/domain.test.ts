@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, addMonths, diffDays, isPlainDate, monthGrid, todayLocal } from './dates';
+import { buildIcs, alarmTrigger, fold, rrule } from './ics';
+import { formatMoney, parseMoney } from './money';
+import { chargesBetween, monthlyEquivalent, nextDue } from './recurrence';
+import { computeKpis, eventsBetween, filterItems, phaseOf } from './selectors';
+import { csvToRawItems, toCsv } from './csv';
+import { normalizeData, normalizeItem } from './validate';
+import { sampleItems } from './sample';
+import type { PaymentItem, PlainDate } from './types';
+
+const D = (s: string) => s as PlainDate;
+
+function item(over: Record<string, unknown>): PaymentItem {
+  return normalizeItem({ title: 'Test', amount: 1000, currency: 'USD', cadence: { unit: 'month', every: 1 }, dueDate: '2026-12-25', ...over }, D('2026-12-21'))!;
+}
+
+describe('dates', () => {
+  it('validates real calendar dates only', () => {
+    expect(isPlainDate('2026-02-28')).toBe(true);
+    expect(isPlainDate('2026-02-29')).toBe(false);
+    expect(isPlainDate('2028-02-29')).toBe(true);
+    expect(isPlainDate('2026-13-01')).toBe(false);
+  });
+  it('adds days across month and year boundaries', () => {
+    expect(addDays(D('2026-12-29'), 5)).toBe('2027-01-03');
+    expect(addDays(D('2027-01-02'), -3)).toBe('2026-12-30');
+    expect(diffDays(D('2026-12-21'), D('2027-01-04'))).toBe(14);
+  });
+  it('clamps month ends without drifting', () => {
+    expect(addMonths(D('2027-01-31'), 1)).toBe('2027-02-28');
+    expect(addMonths(D('2028-01-31'), 1)).toBe('2028-02-29');
+    expect(addMonths(D('2026-12-31'), 2, 31)).toBe('2027-02-28');
+    expect(addMonths(D('2027-02-28'), 1, 31)).toBe('2027-03-31');
+    expect(addMonths(D('2026-11-15'), 2)).toBe('2027-01-15');
+    expect(addMonths(D('2027-01-15'), -2)).toBe('2026-11-15');
+  });
+  it('builds a 42-day grid starting on the chosen weekday', () => {
+    const sun = monthGrid(D('2027-01-10'), 0);
+    expect(sun).toHaveLength(42);
+    expect(sun[0]).toBe('2026-12-27'); // Jan 1 2027 is a Friday
+    expect(monthGrid(D('2027-01-10'), 1)[0]).toBe('2026-12-28');
+  });
+  it('reads today from the local wall clock', () => {
+    expect(todayLocal(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+  });
+});
+
+describe('recurrence', () => {
+  it('keeps end-of-month anchors on the last day', () => {
+    expect(chargesBetween(D('2026-12-31'), { unit: 'month', every: 1 }, D('2026-12-01'), D('2027-04-30')))
+      .toEqual(['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);
+  });
+  it('handles quarterly, weekly and yearly', () => {
+    expect(chargesBetween(D('2026-11-30'), { unit: 'month', every: 3 }, D('2026-12-01'), D('2027-12-31')))
+      .toEqual(['2027-02-28', '2027-05-30', '2027-08-30', '2027-11-30']);
+    expect(chargesBetween(D('2026-12-28'), { unit: 'week', every: 1 }, D('2026-12-21'), D('2027-01-12')))
+      .toEqual(['2026-12-28', '2027-01-04', '2027-01-11']);
+    expect(chargesBetween(D('2028-02-29'), { unit: 'year', every: 1 }, D('2028-01-01'), D('2030-12-31')))
+      .toEqual(['2028-02-29', '2029-02-28', '2030-02-28']);
+  });
+  it('never returns charges before the anchor and skips ahead efficiently', () => {
+    expect(chargesBetween(D('2027-01-15'), { unit: 'month', every: 1 }, D('2026-12-01'), D('2027-01-31'))).toEqual(['2027-01-15']);
+    expect(chargesBetween(D('2001-01-31'), { unit: 'month', every: 1 }, D('2027-02-01'), D('2027-02-28'))).toEqual(['2027-02-28']);
+  });
+  it('rolls auto-renew items forward and holds manual ones until paid', () => {
+    const auto = item({ dueDate: '2026-10-05', autoRenew: true });
+    expect(nextDue(auto, D('2026-12-21'))).toBe('2027-01-05');
+    const manual = item({ type: 'bill', dueDate: '2026-11-30', autoRenew: false, paidThrough: '2026-11-30' });
+    expect(nextDue(manual, D('2027-01-03'))).toBe('2026-12-30');
+    expect(phaseOf(manual, D('2027-01-03'), 3)).toBe('overdue');
+  });
+  it('computes monthly equivalents', () => {
+    expect(monthlyEquivalent(12000, { unit: 'year', every: 1 })).toBe(1000);
+    expect(monthlyEquivalent(1000, { unit: 'week', every: 1 })).toBe(4333);
+    expect(monthlyEquivalent(30000, { unit: 'month', every: 3 })).toBe(10000);
+    expect(monthlyEquivalent(5000, { unit: 'once', every: 1 })).toBe(0);
+  });
+});
+
+describe('selectors', () => {
+  const today = D('2026-12-29');
+  const trial = item({ type: 'trial', title: 'Trial', amount: 1599, trialEndsAt: '2027-01-02', cancelByDate: '2027-01-01', dueDate: '2027-01-02' });
+  const sub = item({ type: 'subscription', title: 'Sub', amount: 1000, dueDate: '2026-12-31' });
+  const yearly = item({ type: 'subscription', title: 'Yearly', amount: 12000, cadence: { unit: 'year', every: 1 }, dueDate: '2027-06-01' });
+  const bill = item({ type: 'bill', title: 'Bill', amount: 5000, autoRenew: false, dueDate: '2026-12-20' }); // overdue
+  const gone = item({ type: 'subscription', title: 'Gone', amount: 2400, status: 'cancelled', cancelledAt: '2026-12-01', savedMonthlyAmount: 2400 });
+  const all = [trial, sub, yearly, bill, gone];
+
+  it('derives trial phases from the cancel-by date', () => {
+    expect(phaseOf(trial, D('2026-12-20'), 3)).toBe('upcoming');
+    expect(phaseOf(trial, today, 3)).toBe('ending-soon');
+    expect(phaseOf(trial, D('2027-01-01'), 3)).toBe('cancel-today');
+    expect(phaseOf(trial, D('2027-01-02'), 3)).toBe('converted');
+  });
+  it('counts the 7-day window across the year boundary, including overdue', () => {
+    const k = computeKpis(all, today, 'USD', 3);
+    expect(k.due7.from).toBe('2026-12-29');
+    expect(k.due7.to).toBe('2027-01-04');
+    // Sub on Dec 31 (1000) + trial converts Jan 2 (1599) + overdue bill (5000)
+    expect(k.due7.primary).toBe(1000 + 1599 + 5000);
+    expect(k.due7.overdue).toBe(1);
+    // Monthly: Sub 1000 + Yearly 12000/12 + Bill 5000. The running trial doesn't count yet.
+    expect(k.monthly.primary).toBe(1000 + 1000 + 5000);
+    expect(k.trials.count).toBe(1);
+    expect(k.trials.nextCancelBy).toBe('2027-01-01');
+    expect(k.saved.primary).toBe(2400);
+  });
+  it('emits legend events in date order with a single first charge for trials', () => {
+    const ev = eventsBetween([trial, gone], D('2026-12-01'), D('2027-02-28'), today);
+    expect(ev.map(e => `${e.date} ${e.kind}`)).toEqual([
+      '2026-12-01 done', '2027-01-01 cancel-by', '2027-01-02 trial-end', '2027-02-02 payment',
+    ]);
+  });
+  it('filters by tab, drill-down and search', () => {
+    expect(filterItems(all, 'done', 'none', '', today).map(i => i.title)).toEqual(['Gone']);
+    expect(filterItems(all, 'all', 'due7', '', today).map(i => i.title)).toEqual(['Bill', 'Sub', 'Trial']);
+    expect(filterItems(all, 'subscription', 'none', 'year', today).map(i => i.title)).toEqual(['Yearly']);
+  });
+  it('builds sample data that loads cleanly', () => {
+    const s = sampleItems(today);
+    expect(normalizeData({ items: s }, today).items).toHaveLength(s.length);
+  });
+});
+
+describe('money', () => {
+  it('parses what people type', () => {
+    expect(parseMoney('$12.99', 'USD')).toBe(1299);
+    expect(parseMoney('1,299', 'USD')).toBe(129900);
+    expect(parseMoney('12,5', 'EUR')).toBe(1250);
+    expect(parseMoney('500', 'JPY')).toBe(500);
+    expect(parseMoney('-3', 'USD')).toBeNull();
+    expect(parseMoney('abc', 'USD')).toBeNull();
+  });
+  it('formats by currency', () => {
+    expect(formatMoney(1299, 'USD')).toBe('$12.99');
+    expect(formatMoney(500, 'JPY')).toBe('¥500');
+  });
+});
+
+describe('ics', () => {
+  it('uses BYSETPOS for month-end anchors so short months are not skipped', () => {
+    expect(rrule(item({ dueDate: '2027-01-31' }))).toBe('FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1');
+    expect(rrule(item({ dueDate: '2027-01-15', cadence: { unit: 'month', every: 3 } }))).toBe('FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=15');
+    expect(rrule(item({ dueDate: '2028-02-29', cadence: { unit: 'year', every: 1 } }))).toBe('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1');
+  });
+  it('fires alarms at the chosen hour', () => {
+    expect(alarmTrigger(1, 9)).toBe('-PT15H'); // 9 am the morning before
+    expect(alarmTrigger(0, 9)).toBe('PT9H'); // 9 am on the day
+    expect(alarmTrigger(3, 9)).toBe('-PT63H');
+  });
+  it('folds long lines at 75 octets', () => {
+    const f = fold('DESCRIPTION:' + 'é'.repeat(60));
+    for (const line of f.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+  });
+  it('exports a cancel-by event with reminders for a running trial', () => {
+    const trial = item({ type: 'trial', title: 'Pro; Plan, X', trialEndsAt: '2027-01-02', cancelByDate: '2027-01-01', dueDate: '2027-01-02', reminderOffsets: [1, 0] });
+    const ics = buildIcs([trial], D('2026-12-29'), 9, new Date('2026-12-29T12:00:00Z'));
+    expect(ics).toContain('SUMMARY:Last day to cancel Pro\\; Plan\\, X');
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270101');
+    expect(ics).toContain('TRIGGER:-PT15H');
+    expect(ics).toContain('TRIGGER:PT9H');
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  });
+});
+
+describe('csv', () => {
+  it('round-trips items, including commas, quotes and formulas', () => {
+    const a = item({ title: 'Gym, "Pro"', notes: '=HYPERLINK("x")\nline 2', amount: 4599 });
+    const csv = toCsv([a]);
+    expect(csv).toContain("\"'=HYPERLINK(\"\"x\"\")");
+    const back = normalizeItem(csvToRawItems(csv)[0], D('2026-12-21'))!;
+    expect(back.title).toBe('Gym, "Pro"');
+    expect(back.amount).toBe(4599);
+    expect(back.notes).toBe('=HYPERLINK("x")\nline 2');
+    expect(back.cadence).toEqual({ unit: 'month', every: 1 });
+  });
+});
+
+describe('validate', () => {
+  it('repairs bad stored data instead of crashing', () => {
+    const d = normalizeData({ items: [{ title: '' }, { title: 'Ok', dueDate: '2026-02-30' }, { title: 'Good', dueDate: '2027-01-01', amount: '12', cadence: { unit: 'fortnight' } }], prefs: { warnDays: 999 } }, D('2026-12-21'));
+    expect(d.items.map(i => i.title)).toEqual(['Good']);
+    expect(d.items[0]!.cadence.unit).toBe('month');
+    expect(d.prefs.warnDays).toBe(30);
+  });
+});
