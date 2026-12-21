@@ -3,6 +3,8 @@ import { addDays, compare, isPlainDate, todayLocal } from '../domain/dates';
 import { monthlyEquivalent, nextDue } from '../domain/recurrence';
 import { LEGACY_KEY, fromLegacy } from '../domain/legacy';
 import { sampleItems } from '../domain/sample';
+import type { Money } from '../domain/cashflow';
+import { normalizeMoney } from '../domain/cashflow';
 import type { AppData, PaymentItem, PlainDate, Preferences, Workspace } from '../domain/types';
 import { emptyData, normalizeData } from '../domain/validate';
 
@@ -27,6 +29,7 @@ export type Action =
   | { type: 'clearAll' }
   | { type: 'import'; items: PaymentItem[]; mode: 'merge' | 'replace' }
   | { type: 'prefs'; prefs: Partial<Preferences> }
+  | { type: 'money'; money: Money }
   | { type: 'workspace'; workspace: Partial<Workspace> }
   | { type: 'notified'; keys: string[] }
   | { type: 'replaceAll'; data: AppData };
@@ -69,6 +72,7 @@ export function reducer(s: AppData, a: Action): AppData {
       return { ...s, items: [...byId.values()] };
     }
     case 'prefs': return { ...s, prefs: { ...s.prefs, ...a.prefs } };
+    case 'money': return { ...s, money: a.money };
     case 'workspace': return { ...s, workspace: { ...s.workspace, ...a.workspace } };
     case 'notified': return { ...s, notified: [...s.notified, ...a.keys].slice(-500) };
     case 'replaceAll': return a.data;
@@ -88,12 +92,30 @@ function useToday(): PlainDate {
   return today;
 }
 
+/** The classic site's Cash flow numbers, unless they were its examples. */
+function legacyMoney(): Money {
+  try {
+    const v = JSON.parse(localStorage.getItem('trialTracker.v1.money') || 'null');
+    if (v && typeof v === 'object' && !v.isSample) return normalizeMoney(v);
+  } catch { /* nothing usable */ }
+  return normalizeMoney(null);
+}
+
 function load(today: PlainDate): AppData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return normalizeData(JSON.parse(raw), today);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const d = normalizeData(parsed, today);
+      // Example items were added automatically on first visits before; take them out once.
+      // (Examples loaded on purpose later stay: this runs only for data saved before the change.)
+      if (!parsed?.examplesCleared) d.items = d.items.filter(i => !i.sample);
+      // Cash flow arrived after some people had saved data: bring over the classic site's numbers once.
+      if (parsed?.money === undefined) d.money = legacyMoney();
+      return d;
+    }
   } catch { /* corrupt or blocked storage: start fresh rather than crash */ }
-  const d = emptyData();
+  const d = { ...emptyData(), money: legacyMoney() };
   // First visit after the classic site: bring its list over (it stays untouched at /classic/).
   try {
     const legacy = fromLegacy(JSON.parse(localStorage.getItem(LEGACY_KEY) || 'null'), today);
@@ -129,7 +151,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Persist after every change (skipping changes that just arrived from another tab).
   useEffect(() => {
     if (fromOtherTab.current) { fromOtherTab.current = false; return; }
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); setStorageOk(true); } catch { setStorageOk(false); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, examplesCleared: true })); setStorageOk(true); } catch { setStorageOk(false); }
   }, [data]);
 
   // Keep several open tabs in step.

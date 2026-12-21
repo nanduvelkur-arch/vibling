@@ -8,9 +8,9 @@ It's a plain website with no server and no accounts: each person's list is saved
 It installs as an app on Windows, Mac, iPad, iPhone and Android, and works offline.
 
 The main site is the React + TypeScript app in `app/`. The earlier single-file site in `web/` is still published at
-`/classic/`: it has cash flow, the forum and the site owner's settings.
+`/classic/`: it has the forum and the site owner's settings. Cash flow is a page of the main site (`/#/cashflow`).
 The policy pages and downloads page are part of the main site. Old links (`#terms`, `#cashflow`, `#forum`, `/next/` and so on) go to the right place,
-and anything a person saved in the classic site is brought over the first time they open the new one. New visitors start with an empty list.
+and anything a person saved in the classic site is brought over the first time they open the new one. New visitors start with an empty list and no example items; examples that older versions added automatically are removed once.
 
 ```
 app/          the main site (React + TypeScript). See app/ENGINEERING.md

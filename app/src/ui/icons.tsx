@@ -31,6 +31,7 @@ export const I = {
   Hourglass: (p: P) => <svg {...base(p)}><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" /></svg>,
   Alert: (p: P) => <svg {...base(p)}><path d="M12 3.5L2.5 20h19z" /><path d="M12 10v4.5M12 17.5h.01" /></svg>,
   Card: (p: P) => <svg {...base(p)}><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M2.5 10h19M6.5 15h3" /></svg>,
+  Chart: (p: P) => <svg {...base(p)}><path d="M4 20V11M10 20V5M16 20v-6M21 20H3" /></svg>,
   Piggy: (p: P) => <svg {...base(p)}><path d="M5 11a7 6 0 0 1 12.5-2.5H20v4l-1.8.8a7 7 0 0 1-2.2 3.2V20h-3v-2h-3v2H7v-3.5A6 6 0 0 1 5 11z" /><path d="M15.5 10.5h.01M3 9.5c0 1 .8 1.5 2 1.5" /></svg>,
   Repeat: (p: P) => <svg {...base(p)}><path d="M17 2l3 3-3 3M20 5H8a4 4 0 0 0-4 4v1M7 22l-3-3 3-3M4 19h12a4 4 0 0 0 4-4v-1" /></svg>,
   Sun: (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></svg>,

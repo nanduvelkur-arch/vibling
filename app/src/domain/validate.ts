@@ -1,4 +1,5 @@
 import { addDays, isPlainDate } from './dates';
+import { emptyMoney, normalizeMoney } from './cashflow';
 import type { AppData, Cadence, CadenceUnit, ItemStatus, ItemType, PaymentItem, PlainDate, Preferences, Workspace } from './types';
 
 /**
@@ -26,7 +27,7 @@ export const DEFAULT_PREFS: Preferences = {
 export const DEFAULT_WORKSPACE: Workspace = { displayName: '', plan: 'free', role: 'owner', defaultCurrency: 'USD' };
 
 export function emptyData(): AppData {
-  return { version: 1, items: [], prefs: structuredClone(DEFAULT_PREFS), workspace: { ...DEFAULT_WORKSPACE }, seeded: false, notified: [] };
+  return { version: 1, items: [], prefs: structuredClone(DEFAULT_PREFS), workspace: { ...DEFAULT_WORKSPACE }, seeded: false, notified: [], money: emptyMoney() };
 }
 
 const TYPES: ItemType[] = ['trial', 'subscription', 'bill'];
@@ -146,5 +147,6 @@ export function normalizeData(raw: unknown, today: PlainDate): AppData {
     workspace: normalizeWorkspace(r.workspace),
     seeded: r.seeded === true,
     notified: Array.isArray(r.notified) ? r.notified.filter((x): x is string => typeof x === 'string').slice(-500) : [],
+    money: normalizeMoney(r.money),
   };
 }

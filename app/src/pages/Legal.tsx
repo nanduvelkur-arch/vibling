@@ -89,6 +89,7 @@ export function LegalPage({ id }: { id: LegalId }) {
         <h2>What stays on your device</h2>
         <ul>
           <li>Your trials, subscriptions and bills, with their prices, dates, links and notes</li>
+          <li>Your Cash flow numbers: income, other money in and out, loans and savings goals</li>
           <li>The name you type in Admin, and your settings such as theme and reminder days</li>
         </ul>
         <p>These are saved in your browser’s storage on this device (or in the desktop app). Backups and calendar files are files you download yourself. You can delete items at any time, or clear everything in Admin.</p>

@@ -10,6 +10,8 @@
  *   floating-point dust (0.1 + 0.2). Formatting happens only at the edges.
  */
 
+import type { Money } from './cashflow';
+
 /** ISO calendar date, "YYYY-MM-DD". Branded so a random string can't slip in. */
 export type PlainDate = string & { readonly __plainDate: unique symbol };
 
@@ -155,4 +157,6 @@ export interface AppData {
   seeded: boolean;
   /** Reminder notifications already shown, keyed by event key + offset, so each fires once. */
   notified: string[];
+  /** Cash flow: income, other money in and out, loans and savings goals (see cashflow.ts). */
+  money: Money;
 }

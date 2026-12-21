@@ -1978,7 +1978,7 @@ const sample=()=>{const T=today(),s=n=>ymd(addD(T,n)),dd=n=>addD(T,n).getDate();
  {id:'s7',kind:'sub',name:'News app',end:s(25),day:dd(25),price:99,per:'year',remind:7,url:'',status:'active'},
  {id:'s8',kind:'trial',name:'Fitness classes app',start:s(-30),end:s(-9),price:12.99,per:'month',remind:3,url:'',status:'cancelled',closedOn:s(-10)}]};
 
-let S={items:sample(),isSample:true,events:[],cals:[],hidden:[]},filter='all',view=today(),editing=null,fKind='trial',undoBuf=null,db=null,docRef=null,saving=Promise.resolve(),desk=null;
+let S={items:[],isSample:false,events:[],cals:[],hidden:[]},filter='all',view=today(),editing=null,fKind='trial',undoBuf=null,db=null,docRef=null,saving=Promise.resolve(),desk=null;
 
 function norm(items){return items.map(t=>{const x={...t};if(!x.kind)x.kind=x.status==='kept'?'sub':'trial';if(x.status==='kept'){x.status='active';x.kind='sub'}if(RECUR(x)&&!x.day)x.day=parse(x.end).getDate();if(!x.per)x.per=x.kind==='once'?'once':'month';return x})}
 function roll(){let ch=false;const T=today();for(const t of S.items){if(t.status!=='active'||!RECUR(t))continue;let d=parse(t.end),n=0;while(d<T&&n<600){d=nextDate(d,t);n++}if(n){t.end=ymd(d);ch=true}}return ch}
@@ -2052,7 +2052,7 @@ async function persist(){
  if(docRef){saving=saving.then(()=>docRef.set(body)).catch(e=>{$('#saveTxt').textContent='Couldn\u2019t save just now ('+(e.code||'storage')+'). This device may be out of space.'})}
 }
 const arr=v=>Array.isArray(v)?v:[];
-function load(body){if(body&&Array.isArray(body.items)){S={items:norm(body.items),isSample:!!body.isSample,events:arr(body.events).filter(e=>e&&e.id&&e.date),cals:arr(body.cals).filter(c=>c&&c.id),hidden:arr(body.hidden)};render()}}
+function load(body){if(body&&Array.isArray(body.items)){S={items:body.isSample?[]:norm(body.items),isSample:false,events:arr(body.events).filter(e=>e&&e.id&&e.date),cals:arr(body.cals).filter(c=>c&&c.id),hidden:arr(body.hidden)};render()}}
 try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l)load(l)}catch(e){}
 
 /* actions */
@@ -3677,8 +3677,8 @@ const SAMPLE=()=>({income:3400,isSample:true,
  loans:[{id:'l1',name:'Student loan',type:'student',balance:18500,apr:5.5,payment:210},{id:'l2',name:'Car loan',type:'car',balance:9800,apr:7.9,payment:295},{id:'l3',name:'Credit card',type:'card',balance:2400,apr:22.9,payment:90}],
  goals:[{id:'g1',name:'Emergency fund',target:3000,saved:1200,monthly:150},{id:'g2',name:'New laptop',target:1200,saved:300,monthly:75}],
  flows:[{id:'f1',name:'Weekend job',dir:'in',amt:150,unit:'usd',per:'biweek',raw:'150'},{id:'f2',name:'Groceries',dir:'out',amt:0.12,unit:'share',per:'month',raw:'12%'},{id:'f3',name:'Gas',dir:'out',amt:45.5,unit:'usd',per:'week',raw:'45 1/2'}]});
-let M=SAMPLE(),ref=null,dirty=false;
-try{const v=JSON.parse(localStorage.getItem('trialTracker.v1.money')||'null');if(v&&typeof v==='object')M=norm(v)}catch(e){}
+let M={income:0,isSample:false,loans:[],goals:[],flows:[]},ref=null,dirty=false;
+try{const v=JSON.parse(localStorage.getItem('trialTracker.v1.money')||'null');if(v&&typeof v==='object'&&!v.isSample)M=norm(v)}catch(e){}
 function norm(v){const o={income:num(v.income)??0,isSample:!!v.isSample,loans:[],goals:[],flows:[]};
  for(const f of Array.isArray(v.flows)?v.flows.slice(0,50):[]){const unit=f.unit==='share'?'share':'usd',a=unit==='share'?Math.round(+f.amt*1e6)/1e6:num(f.amt,0,1e7);if(!(a>0)||(unit==='share'&&a>1))continue;o.flows.push({id:String(f.id||uid()),name:String(f.name||'Money').slice(0,40),dir:f.dir==='in'?'in':'out',amt:a,unit,per:FPER[f.per]?f.per:'month',raw:String(f.raw||'').slice(0,24)})}
  for(const l of Array.isArray(v.loans)?v.loans.slice(0,30):[]){const b=num(l.balance),a=num(l.apr,0,999),p=num(l.payment);if(b==null||a==null||p==null)continue;o.loans.push({id:String(l.id||uid()),name:String(l.name||'Loan').slice(0,40),type:LOAN_T[l.type]?l.type:'other',balance:b,apr:a,payment:p})}

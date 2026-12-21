@@ -210,3 +210,62 @@ describe('classic site import', () => {
     expect(fromLegacy({ items: 'nope' }, today)).toEqual([]);
   });
 });
+
+import { flowTotals, normalizeMoney, parseAmount, readFlowAmount, simulate, isStuck, duration, yearAhead } from './cashflow';
+describe('cash flow', () => {
+  it('reads amounts the way people type them', () => {
+    expect(parseAmount('45.50')).toEqual({ v: 45.5, sign: 0, kind: 'dec' });
+    expect(parseAmount('$1,200')?.v).toBe(1200);
+    expect(parseAmount('12 1/2')).toEqual({ v: 12.5, sign: 0, kind: 'mixed' });
+    expect(parseAmount('3/4')).toEqual({ v: 0.75, sign: 0, kind: 'frac' });
+    expect(parseAmount('15%')).toEqual({ v: 0.15, sign: 0, kind: 'pct' });
+    expect(parseAmount('-30')?.sign).toBe(-1);
+    expect(parseAmount('(30)')?.sign).toBe(-1);
+    expect(parseAmount('+30')?.sign).toBe(1);
+    expect(parseAmount('abc')).toBeNull();
+    expect(parseAmount('1/0')).toBeNull();
+    expect(readFlowAmount('15%', 'usd')).toHaveProperty('err');
+    expect(readFlowAmount('15', 'share')).toMatchObject({ amt: 0.15 });
+    expect(readFlowAmount('1/3', 'share')).toMatchObject({ amt: 0.333333 });
+  });
+  it('adds up money in and out, with shares of dollar income', () => {
+    const m = normalizeMoney({ income: 3000, flows: [
+      { id: 'a', name: 'Side job', dir: 'in', amt: 100, unit: 'usd', per: 'week', raw: '100' },
+      { id: 'b', name: 'Groceries', dir: 'out', amt: 0.1, unit: 'share', per: 'month', raw: '10%' },
+      { id: 'c', name: 'Gas', dir: 'out', amt: 45.5, unit: 'usd', per: 'week', raw: '45 1/2' },
+    ] });
+    const t = flowTotals(m);
+    expect(t.baseIn).toBeCloseTo(3000 + 100 * 52 / 12, 6);
+    expect(t.inTot).toBeCloseTo(433.33, 2);
+    expect(t.outTot).toBeCloseTo(343.33 + 197.17, 1);
+    expect(t.totalIn).toBeCloseTo(3433.33, 2);
+  });
+  it('pays off debt, and faster with extra, highest rate first', () => {
+    const loans = [{ id: 'a', name: 'Card', type: 'card' as const, balance: 1000, apr: 24, payment: 100 }, { id: 'b', name: 'Car', type: 'car' as const, balance: 2000, apr: 5, payment: 100 }];
+    const base = simulate(loans, 0), fast = simulate(loans, 100);
+    expect(base.never).toBe(false);
+    expect(fast.months).toBeLessThan(base.months);
+    expect(fast.interest).toBeLessThan(base.interest);
+    expect(fast.done.a!).toBeLessThan(base.done.a!);
+    expect(isStuck({ ...loans[0]!, payment: 20 })).toBe(true);
+    expect(simulate([{ ...loans[0]!, payment: 10 }], 0).never).toBe(true);
+    expect(duration(14)).toBe('1 year and 2 months');
+    expect(duration(24)).toBe('2 years');
+  });
+  it('drops bad saved numbers and keeps good ones', () => {
+    const m = normalizeMoney({ income: 'x', flows: [{ amt: -5 }, { amt: 2, unit: 'share' }], loans: [{ balance: 'n' }], goals: [{ name: 'Trip', target: 500 }] });
+    expect(m).toMatchObject({ income: 0, flows: [], loans: [] });
+    expect(m.goals[0]).toMatchObject({ name: 'Trip', target: 500, saved: 0, monthly: 0 });
+  });
+  it('puts scheduled payments into the right month of the year ahead', () => {
+    const today = D('2026-12-21');
+    const items = sampleItems(today).map(i => ({ ...i, sample: false }));
+    const m = normalizeMoney({ loans: [{ id: 'l', name: 'Loan', type: 'car', balance: 300, apr: 0, payment: 100 }] });
+    const Y = yearAhead(items, m, simulate(m.loans, 0), today, 'USD');
+    expect(Y).toHaveLength(12);
+    expect(Y[0]!.start).toBe('2026-12-01');
+    expect(Y.slice(0, 3).map(b => b.loans)).toEqual([100, 100, 100]);
+    expect(Y[3]!.loans).toBe(0);
+    expect(Y.reduce((s, b) => s + b.subs + b.bills + b.once, 0)).toBeGreaterThan(0);
+  });
+});

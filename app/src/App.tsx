@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AboutPage } from './pages/About';
 import { AdminPage } from './pages/Admin';
 import { CalendarPage } from './pages/CalendarPage';
+import { CashFlowPage } from './pages/CashFlow';
 import { HelpPage } from './pages/Help';
 import { LEGAL_PAGES, LegalPage, type LegalId } from './pages/Legal';
 import { PaymentsPage } from './pages/Payments';
@@ -12,15 +13,16 @@ import { I } from './ui/icons';
 import { ItemDrawer } from './ui/ItemDrawer';
 import { BreakdownDialog, CustomizeDrawer, ExportDialog } from './ui/Panels';
 
-type Route = 'payments' | 'calendar' | 'about' | 'help' | 'admin' | LegalId;
+type Route = 'payments' | 'calendar' | 'cashflow' | 'about' | 'help' | 'admin' | LegalId;
 const ROUTES: { id: Route; label: string; short: string; icon: ReactNode }[] = [
   { id: 'payments', label: 'My Payments', short: 'Payments', icon: <I.List /> },
   { id: 'calendar', label: 'Calendar', short: 'Calendar', icon: <I.Calendar /> },
+  { id: 'cashflow', label: 'Cash flow', short: 'Cash flow', icon: <I.Chart /> },
   { id: 'about', label: 'About', short: 'About', icon: <I.Info /> },
   { id: 'help', label: 'Help', short: 'Help', icon: <I.Help /> },
   { id: 'admin', label: 'Admin', short: 'Admin', icon: <I.Shield /> },
 ];
-const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', about: 'About', help: 'Help', admin: 'Admin', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Get the app' };
+const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', cashflow: 'Cash flow', about: 'About', help: 'Help', admin: 'Admin', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Get the app' };
 const isLegal = (r: string): r is LegalId => LEGAL_PAGES.some(l => l.id === r);
 
 /** Hash routing (#/calendar) so the app works from any static host, GitHub Pages included. */
@@ -39,7 +41,7 @@ function useRoute(): Route {
   return route;
 }
 
-/** Global keys: N = add, G then P/C/H/A/B = go to a page. Ignored while typing or when a panel is open. */
+/** Global keys: N = add, G then P/C/F/H/A/B = go to a page. Ignored while typing or when a panel is open. */
 function useShortcuts() {
   const { overlay, open } = useUi();
   useEffect(() => {
@@ -49,7 +51,7 @@ function useShortcuts() {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable || overlay.kind !== 'none') return;
       const k = e.key.toLowerCase();
       if (Date.now() - g < 1200) {
-        const to = ({ p: 'payments', c: 'calendar', h: 'help', a: 'admin', b: 'about' } as Record<string, Route>)[k];
+        const to = ({ p: 'payments', c: 'calendar', f: 'cashflow', h: 'help', a: 'admin', b: 'about' } as Record<string, Route>)[k];
         g = 0;
         if (to) { e.preventDefault(); location.hash = `#/${to}`; }
         return;
@@ -106,6 +108,7 @@ function Shell() {
       <main id="main" className="main" tabIndex={-1}>
         {route === 'payments' && <PaymentsPage />}
         {route === 'calendar' && <CalendarPage />}
+        {route === 'cashflow' && <CashFlowPage />}
         {route === 'about' && <AboutPage />}
         {route === 'help' && <HelpPage />}
         {route === 'admin' && <AdminPage />}
@@ -125,7 +128,7 @@ function Shell() {
   );
 }
 
-/** Policies and downloads. Cash flow, the forum and the owner's site settings are still in the classic site at /classic/. */
+/** Policies and downloads. The forum and the owner's site settings are still in the classic site at /classic/. */
 function SiteFooter() {
   return (
     <footer className="sitefoot">
