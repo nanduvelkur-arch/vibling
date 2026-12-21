@@ -86,6 +86,15 @@ at `site/classic/`. GitHub Pages, Vercel and the desktop app all use that script
   activation it deletes the classic cache (`vibling-v5`) and reloads open tabs. The classic site at `/classic/` has its own
   worker and cache (`vibling-classic-*`), and each worker removes only its own old caches.
 
+- **Calendar link.** `state/calendarLink.ts` keeps a random feed id and a separate random key in
+  `localStorage['vibling.calendarLink.v1']` (never in backups). While linked, `useCalendarAutoSync` uploads
+  `buildIcs(active, …, { feed: true })` 1.5 s after any change, skipping uploads when nothing but the timestamp changed,
+  and retries every 5 minutes after a failure. The server is `api/cal.js` (Vercel function, no dependencies; tests in
+  `scripts/test-api.cjs`, run by `build-site.sh`): `GET /cal/<id>.ics` (rewrite in `vercel.json`), `PUT`/`DELETE
+  /api/cal?id=` with `Authorization: Bearer <key>`. It stores `{ sha256(key), ics, at }` in Upstash Redis over REST,
+  checks the upload looks like a calendar file (size, line shapes, event count) and answers 503 until the database is
+  connected. `sw.js` leaves `/cal/` and `/api/` to the network.
+
 ## Not done yet
-- No accounts, sync between devices, or live calendar feed. Each needs a server.
+- No accounts or sync between devices. Linked calendars update only while the app is open on the linking device.
 - Browser notifications fire only while a tab is open. Calendar alarms are the reliable reminder, and the UI says so.

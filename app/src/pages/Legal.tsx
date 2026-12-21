@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Important } from '../ui/common';
 import { I } from '../ui/icons';
 
 /**
@@ -85,14 +86,16 @@ export function LegalPage({ id }: { id: LegalId }) {
     privacy: {
       title: 'Privacy policy', lede: 'What Vibling knows about you, and where it goes.', body: <>
         {date}
-        <p>Short version: <b>your list stays on your device.</b> There are no accounts, we don’t sell data, and there are no ads, trackers or analytics.</p>
+        <p>Short version: <b>your list stays on your device</b>, unless you choose to link a calendar. There are no accounts, we don’t sell data, and there are no ads, trackers or analytics.</p>
         <h2>What stays on your device</h2>
         <ul>
           <li>Your trials, subscriptions and bills, with their prices, dates, links and notes</li>
           <li>Your Cash flow numbers: income, other money in and out, loans and savings goals</li>
           <li>The name you type in Admin, and your settings such as theme and reminder days</li>
         </ul>
-        <p>These are saved in your browser’s storage on this device (or in the desktop app). Backups and calendar files are files you download yourself. You can delete items at any time, or clear everything in Admin.</p>
+        <p>These are saved in your browser’s storage on this device (or in the desktop app), and sent nowhere unless you link a calendar (below). Backups and calendar files are files you download yourself. You can delete items at any time, or clear everything in Admin.</p>
+        <h2>Linked calendars</h2>
+        <p>If you turn on <b>Link to my calendar</b>, a copy of your active trials, subscriptions and bills (names, amounts, dates, reminders, links and notes) is stored on our server so your calendar app (Apple Calendar, Google Calendar, Outlook) can fetch it from a private link. Anyone who has that link can see those events, so keep it private. Your Cash flow numbers are never sent. The copy is replaced each time your list changes, and deleted when you turn the link off, or about 13 months after it was last updated. Your calendar provider keeps its own copy under its privacy policy.</p>
         <h2>Cookies</h2>
         <p>Vibling doesn’t set cookies. It uses your browser’s local storage only to keep your list and settings.</p>
         <h2>Notifications</h2>
@@ -100,6 +103,7 @@ export function LegalPage({ id }: { id: LegalId }) {
         <h2>Services Vibling uses</h2>
         <ul>
           <li><b>Hosting.</b> The website is hosted on GitHub Pages and Vercel, and the app downloads on GitHub. Like any website host, they may log your IP address and browser details. See the {ext('https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement', 'GitHub privacy statement')} and the {ext('https://vercel.com/legal/privacy-policy', 'Vercel privacy policy')}.</li>
+          <li><b>Calendar links.</b> If you link a calendar, the copy described above is stored with {ext('https://upstash.com', 'Upstash')}, a database service, through Vercel, in the same way as the website hosting.</li>
           <li><b>Payments.</b> If you buy a plan, Stripe collects your payment details and email. We can see your name, email, plan, payment history and the last 4 digits of your card in our Stripe account, and we use them only to run your plan, send receipts and help you. See the {ext('https://stripe.com/privacy', 'Stripe privacy policy')}.</li>
           <li><b>Links you open.</b> Links to a service’s website or cancel page open that website, which has its own privacy policy.</li>
         </ul>
@@ -176,10 +180,6 @@ function detectOS(): OS | null {
   return null;
 }
 
-/** A step people often miss, made hard to overlook. */
-function Important({ children }: { children: ReactNode }) {
-  return <div className="important" role="note"><span className="important-tag"><I.Alert />Important</span><div>{children}</div></div>;
-}
 
 function GetApp({ repo }: { repo: string }) {
   const base = `https://github.com/${repo}/releases/latest`;

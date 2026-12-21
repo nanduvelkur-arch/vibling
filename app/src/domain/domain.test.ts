@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, addMonths, diffDays, isPlainDate, monthGrid, todayLocal } from './dates';
-import { buildIcs, alarmTrigger, fold, rrule } from './ics';
+import { buildIcs, alarmTrigger, escText, fold, googleEventUrl, itemEvents, rrule } from './ics';
 import { formatMoney, parseMoney } from './money';
 import { chargesBetween, monthlyEquivalent, nextDue } from './recurrence';
 import { computeKpis, eventsBetween, filterItems, phaseOf } from './selectors';
@@ -267,5 +267,29 @@ describe('cash flow', () => {
     expect(Y.slice(0, 3).map(b => b.loans)).toEqual([100, 100, 100]);
     expect(Y[3]!.loans).toBe(0);
     expect(Y.reduce((s, b) => s + b.subs + b.bills + b.once, 0)).toBeGreaterThan(0);
+  });
+});
+
+describe('linked calendar', () => {
+  const D = '2026-12-21' as PlainDate;
+  const item = normalizeItem({ id: 'g1', type: 'subscription', title: 'Gym\r\nPlus', amount: 3000, currency: 'USD', cadence: { unit: 'month', every: 1 }, startDate: '2026-11-01', dueDate: '2026-12-31', status: 'active' }, D)!;
+  it('feed mode asks calendar apps to refresh hourly; files do not', () => {
+    const feed = buildIcs([item], D, 9, new Date('2026-12-21T00:00:00Z'), { feed: true });
+    expect(feed).toContain('REFRESH-INTERVAL;VALUE=DURATION:PT1H');
+    expect(feed).toContain('X-PUBLISHED-TTL:PT1H');
+    expect(buildIcs([item], D, 9)).not.toContain('REFRESH-INTERVAL');
+  });
+  it('never puts stray control characters or line breaks into a calendar line', () => {
+    expect(escText('a\rb\u0001c\r\nd')).toBe('a\\nbc\\nd');
+    const ics = buildIcs([item], D, 9);
+    for (const line of ics.replace(/\r\n[ \t]/g, '').split('\r\n').slice(0, -1)) expect(line).toMatch(/^[A-Z][A-Z0-9-]*(;[^:]*)?:/);
+  });
+  it('Google “add event” link carries date, title and repeat rule', () => {
+    const u = new URL(googleEventUrl(itemEvents(item, D, 9)[0]!));
+    expect(u.host).toBe('calendar.google.com');
+    expect(u.searchParams.get('action')).toBe('TEMPLATE');
+    expect(u.searchParams.get('dates')).toBe('20261231/20270101');
+    expect(u.searchParams.get('text')).toContain('Gym');
+    expect(u.searchParams.get('recur')).toBe('RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1');
   });
 });

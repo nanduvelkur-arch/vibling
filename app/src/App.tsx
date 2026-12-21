@@ -6,6 +6,7 @@ import { CashFlowPage } from './pages/CashFlow';
 import { HelpPage } from './pages/Help';
 import { LEGAL_PAGES, LegalPage, type LegalId } from './pages/Legal';
 import { PaymentsPage } from './pages/Payments';
+import { useCalendarAutoSync } from './state/calendarLink';
 import { StoreProvider, useReminderNotifications, useStore } from './state/store';
 import { UiProvider, useUi } from './state/ui';
 import { Toasts } from './ui/common';
@@ -83,10 +84,11 @@ function ThemeButton() {
 
 function Shell() {
   const route = useRoute();
-  const { data } = useStore();
+  const { data, today } = useStore();
   const { overlay, open, close } = useUi();
   useShortcuts();
   useReminderNotifications();
+  useCalendarAutoSync(data.items, today, data.prefs.reminderHour);
   const ws = data.workspace;
   const editing = overlay.kind === 'item' ? (overlay.id ? data.items.find(i => i.id === overlay.id) ?? null : null) : null;
   return (

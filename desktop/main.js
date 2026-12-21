@@ -62,13 +62,13 @@ function createWindow() {
   // Google sign-in opens in a small window; every other link opens in the person's browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/accounts\.google\.com\//.test(url)) return { action: 'allow', overrideBrowserWindowOptions: { width: 500, height: 680, autoHideMenuBar: true } };
-    if (/^(https?|mailto|sms|tel):/.test(url)) shell.openExternal(url);
+    if (/^(https?|mailto|sms|tel|webcal):/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
     if (url.startsWith(origin + '/')) return;
     e.preventDefault();
-    if (/^(https?|mailto|sms|tel):/.test(url)) shell.openExternal(url);
+    if (/^(https?|mailto|sms|tel|webcal):/.test(url)) shell.openExternal(url);
   });
   win.loadURL(origin + '/#/payments');
   win.on('closed', () => { win = null; });

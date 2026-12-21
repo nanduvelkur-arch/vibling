@@ -168,7 +168,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--bg-sunken); border: 0; }
 .seg button { border: 0; background: transparent; height: 30px; padding: 0 14px; border-radius: 999px; font-weight: 590; font-size: 13px; color: var(--text-2); white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .seg button[aria-pressed="true"], .seg button[aria-checked="true"] { background: var(--surface-hover); color: var(--text); box-shadow: inset 0 1px 0 var(--hi), var(--shadow-sm); }
-.seg.full { display: flex; } .seg.full button { flex: 1; justify-content: center; }
+.seg.full { display: flex; } .seg.full button { flex: 1; justify-content: center; min-width: 0; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 12.5px; font-weight: 550; color: var(--text-2); cursor: pointer; }
@@ -682,4 +682,25 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (max-width: 880px) and (min-width: 761px) {
   .brand { font-size: 0; gap: 0; }
   .nav a { padding: 0 9px; font-size: 13px; }
+}
+
+/* link to my calendar */
+.btn-lg { height: 44px; padding: 0 20px; font-size: 15px; font-weight: 650; gap: 8px; }
+a.btn-lg:hover, .calink a.btn:hover { text-decoration: none; }
+.calink { display: grid; gap: 14px; }
+.calink-lede { margin: 0; line-height: 1.55; }
+.calink-app { display: grid; gap: 12px; justify-items: start; }
+.calink-app .dl-steps, .calink-app .important { width: 100%; }
+.calink-error { margin: 0; color: var(--cancel); font-weight: 550; }
+.calink-status { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600; font-size: 13.5px; padding: 10px 12px; border-radius: 12px; background: var(--done-soft); color: var(--text); }
+.calink-status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--done); flex: none; }
+.calink-status.syncing { background: var(--accent-soft); } .calink-status.syncing .dot { background: var(--accent); animation: pulse 1s ease-in-out infinite alternate; }
+.calink-status.error { background: var(--cancel-soft); color: var(--cancel); } .calink-status.error .dot { background: var(--cancel); }
+@keyframes pulse { to { opacity: .3; } }
+.calink-copy { display: flex; gap: 8px; align-items: center; min-width: 0; padding: 6px 6px 6px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.calink-copy code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px var(--mono); color: var(--text-2); }
+.calink > *, .calink-app > * { min-width: 0; max-width: 100%; }
+@media (max-width: 520px) {
+  .dialog .seg.full button { padding: 0 6px; font-size: 12px; white-space: normal; line-height: 1.15; text-align: center; height: auto; min-height: 30px; }
+  .calink .btn-lg { width: 100%; justify-content: center; }
 }

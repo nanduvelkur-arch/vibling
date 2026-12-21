@@ -141,3 +141,8 @@ export function download(name: string, text: string, type: string) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+
+/** A step people often miss, made hard to overlook. */
+export function Important({ children, title = 'Important' }: { children: ReactNode; title?: string }) {
+  return <div className="important" role="note"><span className="important-tag"><I.Alert />{title}</span><div>{children}</div></div>;
+}

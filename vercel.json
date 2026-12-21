@@ -76,6 +76,21 @@
           "value": "no-cache"
         }
       ]
+    },
+    {
+      "source": "/cal/:file",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/cal/:file",
+      "destination": "/api/cal?file=:file"
     }
   ]
 }

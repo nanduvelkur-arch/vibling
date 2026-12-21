@@ -18,7 +18,8 @@ const ymd = (d: PlainDate) => d.replace(/-/g, '');
 
 /** Escape TEXT values: backslash, semicolon, comma and newlines (RFC 5545 §3.3.11). */
 export function escText(s: string): string {
-  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n?|\n/g, '\\n')
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ''); // other control characters aren't allowed in a calendar file
 }
 
 /** Fold lines longer than 75 octets with CRLF + space (RFC 5545 §3.1), never splitting a UTF-8 character. */
@@ -69,7 +70,7 @@ export function rrule(item: PaymentItem): string | null {
   }
 }
 
-interface VEvent { uid: string; date: PlainDate; summary: string; description: string; rrule?: string | null; alarms: number[]; url?: string }
+export interface VEvent { uid: string; date: PlainDate; summary: string; description: string; rrule?: string | null; alarms: number[]; url?: string }
 
 function vevent(e: VEvent, stamp: string, hour: number): string[] {
   const lines = [
@@ -82,7 +83,7 @@ function vevent(e: VEvent, stamp: string, hour: number): string[] {
     `DESCRIPTION:${escText(e.description)}`,
     'TRANSP:TRANSPARENT', // shows as free time, so it never blocks meetings
   ];
-  if (e.url) lines.push(`URL:${e.url.replace(/[\r\n]/g, '')}`);
+  if (e.url) lines.push(`URL:${e.url.replace(/[\u0000-\u001f\u007f]/g, '')}`);
   if (e.rrule) lines.push(`RRULE:${e.rrule}`);
   for (const days of [...new Set(e.alarms)].sort((a, b) => b - a)) {
     lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escText(e.summary)}`, `TRIGGER:${alarmTrigger(days, hour)}`, 'END:VALARM');
@@ -133,10 +134,24 @@ export function itemEvents(item: PaymentItem, today: PlainDate, hour: number): V
 }
 
 /** A complete .ics file for the given items. */
-export function buildIcs(items: PaymentItem[], today: PlainDate, hour: number, now: Date = new Date()): string {
+export function buildIcs(items: PaymentItem[], today: PlainDate, hour: number, now: Date = new Date(), opts: { feed?: boolean } = {}): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vibling//Payments//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Vibling payments'];
+  // A linked (subscribed) calendar: ask calendar apps that honour it to check for changes every hour.
+  if (opts.feed) lines.push('X-WR-CALDESC:Trial deadlines and payments from Vibling', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H');
   for (const item of items) for (const e of itemEvents(item, today, hour)) lines.push(...vevent(e, stamp, hour));
   lines.push('END:VCALENDAR');
   return lines.map(fold).join(CRLF) + CRLF;
+}
+
+/** A link that opens Google Calendar's "new event" page filled in with this event (no file needed). */
+export function googleEventUrl(e: VEvent): string {
+  const p = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: e.summary,
+    dates: `${ymd(e.date)}/${ymd(addDays(e.date, 1))}`,
+    details: e.description.slice(0, 1500),
+  });
+  if (e.rrule) p.set('recur', `RRULE:${e.rrule}`);
+  return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { buildIcs, itemEvents } from '../domain/ics';
 import { formatMoney } from '../domain/money';
 import { cadenceLabel, monthlyEquivalent, monthlyFormula } from '../domain/recurrence';
@@ -6,7 +6,8 @@ import { phaseOf } from '../domain/selectors';
 import type { DateFormat, FilterTab, KpiId, PaymentItem } from '../domain/types';
 import { useStore } from '../state/store';
 import { useUi } from '../state/ui';
-import { Dialog, Drawer, download, Seg, Switch, useFmt } from './common';
+import { googleSubscribeUrl, outlookSubscribeUrl, feedUrl, startLink, stopLink, syncNow, useCalendarLink, webcalUrl, type CalendarLink } from '../state/calendarLink';
+import { Dialog, Drawer, download, Important, Seg, Switch, useFmt } from './common';
 import { I } from './icons';
 import { reminderLabel } from './ItemDrawer';
 
@@ -113,7 +114,7 @@ export function NotificationSwitch() {
 
 type Scope = 'all' | 'trials' | 'recurring';
 
-export function ExportDialog({ ids, onClose }: { ids?: string[]; onClose: () => void }) {
+function FileExport({ ids, onClose, tabs }: { ids?: string[]; onClose: () => void; tabs?: ReactNode }) {
   const { data, today, toast } = useStore();
   const [scope, setScope] = useState<Scope>('all');
   const hour = data.prefs.reminderHour;
@@ -127,7 +128,7 @@ export function ExportDialog({ ids, onClose }: { ids?: string[]; onClose: () => 
   const alarms = events.reduce((n, e) => n + new Set(e.alarms).size, 0);
   const h = `${hour % 12 || 12}:00 ${hour < 12 ? 'am' : 'pm'}`;
   return (
-    <Dialog title="Add all to my calendar" subtitle="Download one calendar file with every deadline and payment, including reminders." onClose={onClose}
+    <Dialog title={ids ? 'Add to my calendar' : 'Link to my calendar'} subtitle={ids ? 'Download a calendar file with this deadline or payment, including reminders.' : 'Put every deadline and payment in Apple Calendar, Google Calendar or Outlook.'} onClose={onClose}
       footer={<>
         <span className="grow hint tnum">{events.length} event{events.length === 1 ? '' : 's'} · {alarms} reminder{alarms === 1 ? '' : 's'}</span>
         <button type="button" className="btn" onClick={onClose}>Close</button>
@@ -136,6 +137,7 @@ export function ExportDialog({ ids, onClose }: { ids?: string[]; onClose: () => 
           <I.Download />Download .ics
         </button>
       </>}>
+      {tabs}
       {!ids && <Seg label="What to include" full value={scope} onChange={setScope} options={[{ v: 'all', l: 'Everything active' }, { v: 'trials', l: 'Trial deadlines' }, { v: 'recurring', l: 'Payments' }]} />}
       <ul className="feed card" style={{ maxHeight: 210, overflowY: 'auto', padding: 0 }}>
         {events.length === 0 && <li className="empty" style={{ padding: 20 }}>Nothing to add.</li>}
@@ -164,10 +166,123 @@ export function ExportDialog({ ids, onClose }: { ids?: string[]; onClose: () => 
             <li><b>In-app alerts</b> show at the top of My payments whenever you open Vibling.</li>
           </ul>
         </details>
-        <details><summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--text)' }}>Why a file and not a live calendar subscription?</summary>
-          <p style={{ marginTop: 8 }}>Your list lives only on this device, so there’s no server to publish a live feed from. When you add or change items, download the file again. Events keep the same IDs, so most calendar apps update them instead of adding duplicates.</p>
+        <details><summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--text)' }}>File or link?</summary>
+          <p style={{ marginTop: 8 }}>A file is a one-time copy: when you add or change items, download it again (events keep the same IDs, so most calendar apps update them instead of adding duplicates). A <b>link</b> stays up to date by itself.</p>
         </details>
       </div>
+    </Dialog>
+  );
+}
+
+type ExportMode = 'link' | 'file';
+
+export function ExportDialog({ ids, onClose }: { ids?: string[]; onClose: () => void }) {
+  const [mode, setMode] = useState<ExportMode>('link');
+  if (ids) return <FileExport ids={ids} onClose={onClose} />;
+  const tabs = <Seg label="How to add" full value={mode} onChange={setMode} options={[{ v: 'link', l: 'Link (stays up to date)' }, { v: 'file', l: 'Download a file (one time)' }]} />;
+  return mode === 'file' ? <FileExport onClose={onClose} tabs={tabs} /> : <LinkCalendar onClose={onClose} tabs={tabs} />;
+}
+
+function ago(iso?: string): string {
+  if (!iso) return 'not yet';
+  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+  if (s < 45) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+type App = 'apple' | 'google' | 'outlook';
+
+function LinkCalendar({ onClose, tabs }: { onClose: () => void; tabs: ReactNode }) {
+  const { data, today, toast } = useStore();
+  const s = useCalendarLink();
+  const link: CalendarLink | null = s.status === 'off' ? null : s.link;
+  const [busy, setBusy] = useState(false);
+  const [confirmOff, setConfirmOff] = useState(false);
+  const [app, setApp] = useState<App>(() => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? 'apple' : 'google'));
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick(n => n + 1), 30000); return () => clearInterval(t); }, []);
+  const hour = data.prefs.reminderHour;
+  const active = data.items.filter(i => i.status === 'active');
+  const events = active.flatMap(i => itemEvents(i, today, hour)).length;
+
+  const turnOn = async () => { setBusy(true); const ok = await startLink(data.items, today, hour); setBusy(false); if (ok) toast('Calendar link is ready'); };
+  const turnOff = async () => {
+    if (!confirmOff) { setConfirmOff(true); return; }
+    setBusy(true); const ok = await stopLink(); setBusy(false); setConfirmOff(false);
+    if (ok) toast('Calendar link turned off');
+  };
+  const copy = async () => {
+    if (!link) return;
+    try { await navigator.clipboard.writeText(feedUrl(link)); toast('Link copied'); } catch { window.prompt('Copy this link', feedUrl(link)); }
+  };
+
+  return (
+    <Dialog title="Link to my calendar" subtitle="Put every deadline and payment in Apple Calendar, Google Calendar or Outlook." onClose={onClose}
+      footer={<>
+        <span className="grow hint tnum">{events} event{events === 1 ? '' : 's'}</span>
+        {link && <button type="button" className={`btn${confirmOff ? ' btn-danger' : ''}`} disabled={busy} onClick={turnOff} onBlur={() => setConfirmOff(false)}>{confirmOff ? 'Press again to turn off' : 'Turn off link'}</button>}
+        <button type="button" className="btn" onClick={onClose}>Close</button>
+      </>}>
+      {tabs}
+      {!link ? (
+        <div className="calink">
+          <p className="calink-lede">Your calendar subscribes to a private link. When you add, change or cancel something here, your calendar updates by itself: no files to download again.</p>
+          <ol className="dl-steps">
+            <li>Turn on the link below.</li>
+            <li>Choose your calendar app and add the link: one click.</li>
+            <li>Keep using Vibling. Changes are sent while Vibling is open.</li>
+          </ol>
+          <Important title="Good to know">
+            <p>To work, a copy of your active trials and payments (names, amounts, dates and notes) is kept on Vibling’s server so your calendar app can fetch it. <b>Anyone with the link can see those events</b>, so don’t share it. Turning the link off deletes the copy.</p>
+          </Important>
+          {s.status === 'error' && <p className="calink-error" role="alert">{s.message}</p>}
+          <div><button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={turnOn} data-autofocus><I.Calendar />{busy ? 'Turning on…' : 'Turn on calendar link'}</button></div>
+        </div>
+      ) : (
+        <div className="calink">
+          <p className={`calink-status ${s.status}`} role="status">
+            <span className="dot" aria-hidden="true" />
+            {s.status === 'syncing' ? 'Updating your calendar…' : s.status === 'error' ? s.message : <>Linked · last updated {ago(link.syncedAt)}</>}
+            {s.status === 'error' && <button type="button" className="btn btn-sm" onClick={() => void syncNow(data.items, today, hour, true)}>Try again</button>}
+          </p>
+          <Seg label="Your calendar app" full value={app} onChange={setApp} options={[{ v: 'apple', l: 'Apple Calendar' }, { v: 'google', l: 'Google Calendar' }, { v: 'outlook', l: 'Outlook' }]} />
+          {app === 'apple' && <div className="calink-app">
+            <a className="btn btn-primary btn-lg" href={webcalUrl(link)}><I.Calendar />Add to Apple Calendar</a>
+            <ol className="dl-steps">
+              <li><b>Mac:</b> Calendar opens and asks to subscribe. Click <b>Subscribe</b>, then <b>OK</b>.</li>
+              <li><b>iPhone and iPad:</b> tap <b>Subscribe</b>, then <b>Add</b>. (Tap the button on the device you want it on.)</li>
+            </ol>
+            <Important>
+              <p>On a Mac, in the window that appears, set <b>Auto-refresh</b> to <b>Every hour</b> and <b>untick “Remove: Alerts”</b>, or you won’t get the reminders.</p>
+            </Important>
+          </div>}
+          {app === 'google' && <div className="calink-app">
+            <a className="btn btn-primary btn-lg" href={googleSubscribeUrl(link)} target="_blank" rel="noopener noreferrer"><I.Calendar />Add to Google Calendar</a>
+            <ol className="dl-steps">
+              <li>Google Calendar opens and asks “Add calendar?”. Click <b>Add</b>.</li>
+              <li>“Vibling payments” appears under <b>Other calendars</b>, on your computer and in the Google Calendar app on your phone.</li>
+            </ol>
+            <Important>
+              <p>Google checks linked calendars <b>every few hours</b> (sometimes up to a day), so new items take a while to appear. Google also ignores the reminders in linked calendars: open the calendar’s <b>Settings</b>, then <b>Event notifications</b>, and add one (for example 1 day before).</p>
+            </Important>
+          </div>}
+          {app === 'outlook' && <div className="calink-app">
+            <a className="btn btn-primary btn-lg" href={outlookSubscribeUrl(link)} target="_blank" rel="noopener noreferrer"><I.Calendar />Add to Outlook</a>
+            <ol className="dl-steps">
+              <li>Outlook on the web opens with the link filled in. Click <b>Import</b>.</li>
+              <li>In the Outlook app instead: <b>Add calendar</b>, then <b>Subscribe from web</b>, and paste the link.</li>
+            </ol>
+            <Important><p>Outlook checks linked calendars every few hours, so changes don’t appear right away.</p></Important>
+          </div>}
+          <div className="calink-copy">
+            <code title={feedUrl(link)}>{feedUrl(link)}</code>
+            <button type="button" className="btn btn-sm" onClick={copy}>Copy link</button>
+          </div>
+          <p className="hint">Other calendar apps: add a calendar “from URL” or “by subscription” and paste this link. Keep it private.</p>
+        </div>
+      )}
     </Dialog>
   );
 }

@@ -90,7 +90,7 @@ export function AdminPage() {
         <section className="card">
           <div className="card-head"><h2>Privacy and cookies</h2><I.Lock width={16} height={16} className="muted" /></div>
           <div className="card-body">
-            <p className="muted">Vibling has no account, no server, no cookies and no analytics. Your items and settings are saved in this browser’s local storage and are only sent anywhere when you download a file.</p>
+            <p className="muted">Vibling has no account, no cookies and no analytics. Your items and settings are saved in this browser’s local storage. They’re only sent anywhere when you download a file, or if you turn on “Link to my calendar”, which keeps a copy of your active trials and payments on Vibling’s server for your calendar app.</p>
             <dl className="kv">
               <dt>Stored here</dt><dd>{data.items.length} item{data.items.length === 1 ? '' : 's'} · {(bytes / 1024).toFixed(1)} KB</dd>
               <dt>Storage</dt><dd>{storageOk ? 'Saving normally' : <span style={{ color: 'var(--cancel)' }}>Can’t save. Private browsing or storage full?</span>}</dd>

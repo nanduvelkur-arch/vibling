@@ -21,7 +21,7 @@ export function CalendarPage() {
         </div>
         <div className="page-actions">
           <Seg label="View" value={view} onChange={setView} options={[{ v: 'month', l: <><I.Calendar width={15} height={15} />Month</> }, { v: 'agenda', l: <><I.List width={15} height={15} />Agenda</> }]} />
-          <button type="button" className="btn" onClick={() => open({ kind: 'export' })}><I.Download /><span className="lbl-long">Add all to my calendar</span></button>
+          <button type="button" className="btn" onClick={() => open({ kind: 'export' })}><I.Calendar /><span className="lbl-long">Link to my calendar</span></button>
         </div>
       </div>
       <div style={{ marginBottom: 14 }}><Legend /></div>

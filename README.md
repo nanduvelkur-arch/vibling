@@ -73,19 +73,29 @@ works offline, and can send notifications (iPadOS / iOS 16.4 or later). The app 
 A listing in the App Store is a separate step: it needs the Apple Developer Program (US$99 a year), a Mac with Xcode,
 and a wrapper such as Capacitor around the `web` folder, then App Review.
 
-## 5. Google Calendar sync
+## 5. Link to Apple Calendar, Google Calendar and Outlook
 
-Google sign-in needs a free OAuth client ID:
+In the main site, **Link to my calendar** (on Payments and Calendar) gives each person a private calendar link that
+Apple Calendar, Google Calendar and Outlook subscribe to. It updates by itself when they change their list.
+The link is served by your Vercel site (`api/cal.js`), which needs a small free database. Do this once:
 
-1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
-2. In **Google Auth Platform**, set the app name and support email, choose **External**, and add the scopes
-   `https://www.googleapis.com/auth/calendar.readonly` and `https://www.googleapis.com/auth/calendar.events`.
-3. Create a **Web application** client. Under **Authorized JavaScript origins** add your site's origin
-   (for example `https://yourname.github.io`) and `http://localhost:47321` (the desktop app).
-4. Paste the client ID in Admin, then Settings, and publish.
+1. Open your project on [vercel.com](https://vercel.com/dashboard) (the one for `vibling`), then the **Storage** tab.
+2. Click **Create Database**, choose **Upstash for Redis** (from the Marketplace), keep the free plan, and create it.
+3. When it asks which project to connect, choose your `vibling` project (all environments). Vercel adds the
+   database keys to the project for you (`KV_REST_API_URL` and `KV_REST_API_TOKEN`).
+4. Open **Deployments**, click **⋯** on the newest one, then **Redeploy**.
 
-While the Google app is in testing, only the test users you add (up to 100) can sign in. Publishing it to everyone
-requires Google's review because it asks for calendar access.
+Until then, people who try to link see “Calendar linking isn’t available on this website yet” and can still use
+**Download a file**. Every copy of the app (GitHub Pages, desktop, phones) uses the feed at `https://vibling.vercel.app`.
+
+What gets stored: for each person who turns linking on, the calendar file of their active trials and payments,
+under a random private link, plus a hash of a key only their device has. It's replaced when their list changes,
+deleted when they turn linking off, and expires after about 13 months without updates.
+
+*Classic site only:* the classic site at `/classic/` can also sign in to Google Calendar directly. That needs a Google
+OAuth client ID (Google Cloud console → enable the Google Calendar API → create a **Web application** client with your
+site's origin and `http://localhost:47321`), pasted in classic Admin → Settings. Google must review the app before
+more than 100 people can use it, so the calendar link above is the easier option.
 
 ## 6. Forum
 

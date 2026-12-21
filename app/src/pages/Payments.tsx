@@ -4,7 +4,7 @@ import { formatMoney } from '../domain/money';
 import { cadenceLabel, cadenceSuffix, monthlyEquivalent, nextDue } from '../domain/recurrence';
 import { cancelByOf, computeKpis, eventsBetween, filterItems, keyDateOf, PHASE_LABEL, phaseOf, tabCounts, type CurrencyTotal } from '../domain/selectors';
 import type { FilterTab, KpiId, PaymentItem, Phase } from '../domain/types';
-import { buildIcs } from '../domain/ics';
+import { buildIcs, googleEventUrl, itemEvents } from '../domain/ics';
 import { useStore } from '../state/store';
 import { useUi } from '../state/ui';
 import { Feed, MiniCalendar } from '../ui/Calendar';
@@ -155,7 +155,8 @@ function Row({ item, highlighted }: { item: PaymentItem; highlighted: boolean })
           {!done && (!item.autoRenew || item.cadence.unit === 'once') && <button role="menuitem" onClick={() => { close(); act({ type: 'markPaid', id: item.id, today }, `Marked ${item.title} paid`); }}><I.Check />Mark paid</button>}
           {!done && <button role="menuitem" onClick={() => { close(); act({ type: 'cancel', id: item.id, today }, `Cancelled ${item.title}`); }}><I.Ban />{runningTrial ? 'I cancelled this trial' : 'I cancelled this'}</button>}
           {done && <button role="menuitem" onClick={() => { close(); act({ type: 'reactivate', id: item.id }, `${item.title} is active again`); }}><I.Undo />Make active again</button>}
-          {!done && <button role="menuitem" onClick={() => { close(); download(`${item.title.replace(/[^\w-]+/g, '-').toLowerCase()}.ics`, buildIcs([item], today, data.prefs.reminderHour), 'text/calendar'); }}><I.Calendar />Add to my calendar</button>}
+          {!done && <button role="menuitem" onClick={() => { close(); download(`${item.title.replace(/[^\w-]+/g, '-').toLowerCase()}.ics`, buildIcs([item], today, data.prefs.reminderHour), 'text/calendar'); }}><I.Calendar />Add to my calendar (.ics file)</button>}
+          {!done && (() => { const ev = itemEvents(item, today, data.prefs.reminderHour)[0]; return ev ? <a role="menuitem" href={googleEventUrl(ev)} target="_blank" rel="noopener noreferrer" onClick={close}><I.Calendar />Add to Google Calendar</a> : null; })()}
           {item.url && <a role="menuitem" href={item.url} target="_blank" rel="noreferrer" onClick={close}><I.External />Open website</a>}
           <hr />
           <button role="menuitem" className="danger" onClick={() => { close(); act({ type: 'delete', id: item.id }, `Deleted ${item.title}`); }}><I.Trash />Delete</button>
@@ -250,7 +251,7 @@ export function PaymentsPage() {
         </div>
         <div className="page-actions">
           <button type="button" className="btn" onClick={() => open({ kind: 'customize' })}><I.Sliders /><span className="lbl-long">Customize this page</span></button>
-          <button type="button" className="btn" onClick={() => open({ kind: 'export' })}><I.Calendar /><span className="lbl-long">Add all to my calendar</span></button>
+          <button type="button" className="btn" onClick={() => open({ kind: 'export' })}><I.Calendar /><span className="lbl-long">Link to my calendar</span></button>
         </div>
       </div>
       <Alerts />

@@ -7,6 +7,7 @@
 # Pass --skip-tests to build without running the test suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+[ "${1:-}" = "--skip-tests" ] || node --test scripts/test-api.cjs
 (cd app && { [ -d node_modules ] || npm ci; } && { [ "${1:-}" = "--skip-tests" ] || npm test; } && npm run build)
 rm -rf site
 cp -r app/dist site
