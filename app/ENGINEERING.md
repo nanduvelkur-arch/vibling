@@ -73,11 +73,11 @@ src/
 This app is the main site. `scripts/build-site.sh` builds it into `site/` and puts the classic single-file site (`web/`)
 at `site/classic/`. GitHub Pages, Vercel and the desktop app all use that script.
 
-- **Old links.** `main.tsx` forwards the classic site's page hashes (`#terms`, `#privacy`, `#refunds`, `#contact`, `#get`,
-  `#forum`, `#cashflow`, `#code`, `#start`) to `classic/`. `#trials`, `#calendar`, `#about` and `#admin` map to this app's
-  own pages. `site/next/` redirects to the root, hash kept.
+- **Old links.** Policy and download pages (`#terms`, `#privacy`, `#refunds`, `#contact`, `#get`) are this app's own pages
+  (`pages/Legal.tsx`, business details from `site.json`). `main.tsx` forwards only classic-only pages (`#forum`, `#cashflow`,
+  `#code`, `#start`) to `classic/`. `#trials` maps to My payments. `site/next/` redirects to the root, hash kept.
 - **Classic data.** On a first visit with nothing saved, `domain/legacy.ts` converts the classic list
-  (`localStorage['trialTracker.v1']`) instead of loading sample data. Admin, then Classic Vibling, can bring it over later too.
+  (`localStorage['trialTracker.v1']`). Otherwise the list starts empty; sample data loads only on request. Admin, then Classic Vibling, can bring it over later too.
 - **Service workers.** `public/sw.js` sits at the address the classic worker used, so browsers replace it. On first
   activation it deletes the classic cache (`vibling-v5`) and reloads open tabs. The classic site at `/classic/` has its own
   worker and cache (`vibling-classic-*`), and each worker removes only its own old caches.

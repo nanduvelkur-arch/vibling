@@ -3,6 +3,7 @@ import { AboutPage } from './pages/About';
 import { AdminPage } from './pages/Admin';
 import { CalendarPage } from './pages/CalendarPage';
 import { HelpPage } from './pages/Help';
+import { LEGAL_PAGES, LegalPage, type LegalId } from './pages/Legal';
 import { PaymentsPage } from './pages/Payments';
 import { StoreProvider, useReminderNotifications, useStore } from './state/store';
 import { UiProvider, useUi } from './state/ui';
@@ -11,7 +12,7 @@ import { I } from './ui/icons';
 import { ItemDrawer } from './ui/ItemDrawer';
 import { BreakdownDialog, CustomizeDrawer, ExportDialog } from './ui/Panels';
 
-type Route = 'payments' | 'calendar' | 'about' | 'help' | 'admin';
+type Route = 'payments' | 'calendar' | 'about' | 'help' | 'admin' | LegalId;
 const ROUTES: { id: Route; label: string; short: string; icon: ReactNode }[] = [
   { id: 'payments', label: 'My Payments', short: 'Payments', icon: <I.List /> },
   { id: 'calendar', label: 'Calendar', short: 'Calendar', icon: <I.Calendar /> },
@@ -19,13 +20,14 @@ const ROUTES: { id: Route; label: string; short: string; icon: ReactNode }[] = [
   { id: 'help', label: 'Help', short: 'Help', icon: <I.Help /> },
   { id: 'admin', label: 'Admin', short: 'Admin', icon: <I.Shield /> },
 ];
-const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', about: 'About', help: 'Help', admin: 'Admin' };
+const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', about: 'About', help: 'Help', admin: 'Admin', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Get the app' };
+const isLegal = (r: string): r is LegalId => LEGAL_PAGES.some(l => l.id === r);
 
 /** Hash routing (#/calendar) so the app works from any static host, GitHub Pages included. */
 function useRoute(): Route {
   const read = (): Route => {
     const h = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0] as Route;
-    return ROUTES.some(r => r.id === h) ? h : 'payments';
+    return ROUTES.some(r => r.id === h) || isLegal(h) ? h : 'payments';
   };
   const [route, setRoute] = useState<Route>(read);
   useEffect(() => {
@@ -92,13 +94,12 @@ function Shell() {
             {ROUTES.map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}</a>)}
           </nav>
           <div className="top-right">
-            <span className="plan-pill" title="Your role and plan"><i /><span>{ws.role === 'owner' ? 'Owner' : 'Member'}<span className="long">{` · ${ws.plan}`}</span></span></span>
             <ThemeButton />
             <a className="user" href="#/admin" title="Workspace settings" aria-label={ws.displayName ? `Workspace of ${ws.displayName}` : 'Workspace settings'}>
               <span className="avatar" aria-hidden="true">{ws.displayName.trim().charAt(0).toUpperCase() || 'V'}</span>
               <span className="name">{ws.displayName || 'My workspace'}</span>
             </a>
-            <button type="button" className="btn btn-primary" onClick={() => open({ kind: 'item', id: null })}><I.Plus />Add</button>
+            <button type="button" className="btn btn-primary" title="Add a trial, subscription or bill (N)" onClick={() => open({ kind: 'item', id: null })}><I.Plus />Add <span className="kbd">N</span></button>
           </div>
         </div>
       </header>
@@ -108,6 +109,7 @@ function Shell() {
         {route === 'about' && <AboutPage />}
         {route === 'help' && <HelpPage />}
         {route === 'admin' && <AdminPage />}
+        {isLegal(route) && <LegalPage id={route} />}
         <SiteFooter />
       </main>
       <nav className="tabbar" aria-label="Main">
@@ -123,16 +125,12 @@ function Shell() {
   );
 }
 
-/** Policy pages, downloads and the owner's site tools still live in the classic site at /classic/. */
+/** Policies and downloads. Cash flow, the forum and the owner's site settings are still in the classic site at /classic/. */
 function SiteFooter() {
   return (
     <footer className="sitefoot">
       <nav aria-label="Policies and more">
-        <a href="classic/#terms">Terms</a>
-        <a href="classic/#privacy">Privacy</a>
-        <a href="classic/#refunds">Refunds</a>
-        <a href="classic/#contact">Contact</a>
-        <a href="classic/#get">Get the app</a>
+        {LEGAL_PAGES.map(l => <a key={l.id} href={`#/${l.id}`}>{l.label}</a>)}
         <a href="classic/">Classic Vibling</a>
       </nav>
       <span>© {new Date().getFullYear()} Vibling</span>

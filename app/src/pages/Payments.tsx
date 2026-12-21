@@ -67,7 +67,7 @@ function Kpis() {
   const visible = cards.filter(c => show[c.id]);
   if (!visible.length) return null;
   return (
-    <div className="kpis" role="group" aria-label="Summary">
+    <div className="kpis" data-n={Object.values(show).filter(Boolean).length} role="group" aria-label="Summary">
       {visible.map(c => (
         <div key={c.id} className="card kpi" role="button" tabIndex={0} aria-pressed={activeId === c.id}
           aria-label={`${c.label}. Show these in the list.`}
@@ -251,7 +251,6 @@ export function PaymentsPage() {
         <div className="page-actions">
           <button type="button" className="btn" onClick={() => open({ kind: 'customize' })}><I.Sliders /><span className="lbl-long">Customize this page</span></button>
           <button type="button" className="btn" onClick={() => open({ kind: 'export' })}><I.Calendar /><span className="lbl-long">Add all to my calendar</span></button>
-          <button type="button" className="btn btn-primary" onClick={() => open({ kind: 'item', id: null })}><I.Plus />Add <span className="kbd">N</span></button>
         </div>
       </div>
       <Alerts />

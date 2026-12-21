@@ -99,8 +99,8 @@ function load(today: PlainDate): AppData {
     const legacy = fromLegacy(JSON.parse(localStorage.getItem(LEGACY_KEY) || 'null'), today);
     if (legacy.length) return { ...d, seeded: true, items: legacy };
   } catch { /* nothing usable to carry over */ }
-  // First visit: show a realistic dashboard. "Remove sample data" in Admin clears it for good.
-  return { ...d, seeded: true, items: sampleItems(today) };
+  // First visit: start with an empty list. "Show sample data" (empty state, Help, Admin) loads examples on request.
+  return { ...d, seeded: true };
 }
 
 interface Store {

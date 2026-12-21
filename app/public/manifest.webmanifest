@@ -6,8 +6,8 @@
   "start_url": "./#/payments",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f8fa",
-  "theme_color": "#5b5bd6",
+  "background_color": "#edf4f8",
+  "theme_color": "#0a7cff",
   "orientation": "any",
   "categories": ["finance", "productivity"],
   "icons": [

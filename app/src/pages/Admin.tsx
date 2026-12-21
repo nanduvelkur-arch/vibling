@@ -45,7 +45,7 @@ export function AdminPage() {
       </div>
       <div className="admin-grid">
         <section className="card">
-          <div className="card-head"><h2>Workspace</h2><span className="plan-pill"><i />{data.workspace.role === 'owner' ? 'Owner' : 'Member'} · {data.workspace.plan}</span></div>
+          <div className="card-head"><h2>Workspace</h2></div>
           <div className="card-body">
             <label className="field"><span>Your name</span>
               <input className="input" value={data.workspace.displayName} maxLength={40} onChange={e => dispatch({ type: 'workspace', workspace: { displayName: e.target.value } })} />
@@ -114,7 +114,7 @@ export function AdminPage() {
         <section className="card">
           <div className="card-head"><h2>Classic Vibling</h2></div>
           <div className="card-body" style={{ display: 'grid', gap: 12 }}>
-            <p className="muted" style={{ margin: 0 }}>The earlier version of Vibling is still available. Cash flow, the forum, policy pages and the site owner’s settings are there.</p>
+            <p className="muted" style={{ margin: 0 }}>The earlier version of Vibling is still available. Cash flow, the forum and the site owner’s settings are there.</p>
             <div className="acts">
               <button type="button" className="btn" disabled={!legacy.length} onClick={() => setPending({ items: legacy, skipped: 0, name: 'From classic Vibling in this browser' })}>
                 <I.Upload />{legacy.length ? `Bring over ${legacy.length} item${legacy.length === 1 ? '' : 's'}` : 'Nothing to bring over'}

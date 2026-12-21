@@ -6,7 +6,7 @@ type P = SVGProps<SVGSVGElement>;
 const base = (p: P) => ({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true, ...p });
 
 export const I = {
-  Logo: (p: P) => <svg {...base(p)} strokeWidth={2.6}><path d="M6 7l6 11 6-11" /></svg>,
+  Logo: (p: P) => <svg {...base(p)} strokeWidth={3.2}><circle cx="12" cy="12" r="6.2" /></svg>,
   List: (p: P) => <svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18M7 15h4" /></svg>,
   Calendar: (p: P) => <svg {...base(p)}><rect x="3" y="4.5" width="18" height="16" rx="3" /><path d="M3 9.5h18M8 3v3M16 3v3" /></svg>,
   Info: (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>,

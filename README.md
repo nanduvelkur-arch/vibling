@@ -8,9 +8,9 @@ It's a plain website with no server and no accounts: each person's list is saved
 It installs as an app on Windows, Mac, iPad, iPhone and Android, and works offline.
 
 The main site is the React + TypeScript app in `app/`. The earlier single-file site in `web/` is still published at
-`/classic/`: it has the policy pages, cash flow, forum, downloads page and the site owner's settings.
-Old links (`#terms`, `#privacy`, `#cashflow`, `#forum`, `/next/` and so on) forward to the right place, and anything a person
-saved in the classic site is brought over the first time they open the new one.
+`/classic/`: it has cash flow, the forum and the site owner's settings.
+The policy pages and downloads page are part of the main site. Old links (`#terms`, `#cashflow`, `#forum`, `/next/` and so on) go to the right place,
+and anything a person saved in the classic site is brought over the first time they open the new one. New visitors start with an empty list.
 
 ```
 app/          the main site (React + TypeScript). See app/ENGINEERING.md
@@ -116,7 +116,7 @@ Google Calendar sync talks directly from the person's device to Google.
 
 ## Policy pages
 
-Terms, Privacy, Refunds and Contact are linked at the bottom of every page. They live in the classic site (`/classic/#terms` and so on), and the old addresses (`/#terms`) still work. Fill in your business name, support email, state and country, and Stripe customer portal link in the classic site's **Admin → Settings**, then publish. Stripe checks your site for these before it turns on live payments. They're a plain-language starting point, not legal advice.
+Terms, Privacy, Refunds, Contact and Get the app are pages of the main site (`/#/terms`, `/#/privacy`, `/#/refunds`, `/#/contact`, `/#/get`), linked at the bottom of every page. The old addresses (`/#terms` and so on) open them too. They read your business name, support email, state and country, and Stripe customer portal link from `site.json`. Fill in your business name, support email, state and country, and Stripe customer portal link in the classic site's **Admin → Settings**, then publish. Stripe checks your site for these before it turns on live payments. They're a plain-language starting point, not legal advice.
 
 ## Vercel
 

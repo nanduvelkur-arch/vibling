@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { addDays, addMonths, compare, isPlainDate } from '../domain/dates';
+import { addDays, compare, isPlainDate } from '../domain/dates';
 import { CURRENCIES, formatMoney, parseMoney, toInput } from '../domain/money';
 import { CADENCE_PRESETS, cadenceLabel, firstChargeFrom, monthlyEquivalent } from '../domain/recurrence';
 import { phaseOf } from '../domain/selectors';
@@ -40,11 +40,11 @@ function toForm(item: PaymentItem | null, type: ItemType, today: PlainDate, curr
       autoRenew: item.autoRenew, reminders: [...item.reminderOffsets], customReminder: '', url: item.url ?? '', notes: item.notes,
     };
   }
-  const ends = addDays(today, 7); // most free trials run 7 days
+  // A new item starts blank: no guessed end or charge dates. Cancel-by fills in once the trial end is picked.
   return {
     type, title: '', category: '', amount: '', currency,
     preset: 'monthly', customEvery: '2', customUnit: 'month',
-    startDate: today, dueDate: addMonths(today, 1), trialEndsAt: ends, cancelByDate: addDays(ends, -1), cancelByAuto: true,
+    startDate: today, dueDate: '', trialEndsAt: '', cancelByDate: '', cancelByAuto: true,
     autoRenew: type !== 'bill', reminders: [...defaults], customReminder: '', url: '', notes: '',
   };
 }
@@ -177,7 +177,7 @@ export function ItemDrawer({ item, initialType = 'subscription', onClose }: { it
 
       <label className="field">
         <span>Name</span>
-        <input id="f-title" data-autofocus className="input" value={f.title} maxLength={80} placeholder={isTrial ? 'e.g. Streaming service' : f.type === 'bill' ? 'e.g. Electricity' : 'e.g. Music streaming'} aria-invalid={!!err('title')} onChange={e => set('title', e.target.value)} />
+        <input id="f-title" data-autofocus className="input" value={f.title} maxLength={80} aria-invalid={!!err('title')} onChange={e => set('title', e.target.value)} />
         {err('title') && <span className="error">{err('title')}</span>}
       </label>
 
@@ -185,7 +185,7 @@ export function ItemDrawer({ item, initialType = 'subscription', onClose }: { it
         <label className="field">
           <span>{isTrial ? 'Price after the trial' : 'Amount'}</span>
           <div className="row-amt">
-            <input className="input tnum" inputMode="decimal" value={f.amount} placeholder="0.00" aria-invalid={!!err('amount')} onChange={e => set('amount', e.target.value)} />
+            <input className="input tnum" inputMode="decimal" value={f.amount} aria-invalid={!!err('amount')} onChange={e => set('amount', e.target.value)} />
             <select className="select" aria-label="Currency" value={f.currency} onChange={e => set('currency', e.target.value)}>
               {[...new Set([...CURRENCIES, f.currency])].map(c => <option key={c}>{c}</option>)}
             </select>
@@ -194,7 +194,7 @@ export function ItemDrawer({ item, initialType = 'subscription', onClose }: { it
         </label>
         <label className="field">
           <span>Category</span>
-          <input className="input" list="cats" value={f.category} maxLength={40} placeholder="e.g. Streaming" onChange={e => set('category', e.target.value)} />
+          <input className="input" list="cats" value={f.category} maxLength={40} onChange={e => set('category', e.target.value)} />
           <datalist id="cats">{existingCats.map(c => <option key={c} value={c} />)}</datalist>
         </label>
       </div>
@@ -278,7 +278,7 @@ export function ItemDrawer({ item, initialType = 'subscription', onClose }: { it
         {err('url') && <span className="error">{err('url')}</span>}
       </label>
       <label className="field"><span>Notes</span>
-        <textarea className="textarea" value={f.notes} maxLength={1000} placeholder="How to cancel, account email, anything useful" onChange={e => set('notes', e.target.value)} />
+        <textarea className="textarea" value={f.notes} maxLength={1000} onChange={e => set('notes', e.target.value)} />
       </label>
     </Drawer>
   );
