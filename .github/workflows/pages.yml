@@ -1,11 +1,12 @@
-# Publishes the web app (the web folder) to GitHub Pages every time it changes on main.
-# Vibling Next (the app folder, React + TypeScript) is tested, built and published alongside it at /next/.
+# Publishes the website to GitHub Pages every time it changes on main:
+# Vibling (the app folder, React + TypeScript) at the main address, and the classic site (the web folder) at /classic/.
+# scripts/build-site.sh does the build; Vercel and the desktop app use the same script.
 # One-time setup: repository Settings > Pages > Build and deployment > Source: GitHub Actions.
 name: Publish website
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'app/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'app/**', 'scripts/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,18 +29,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - name: Test and build Vibling Next
-        working-directory: app
+      - name: Test and build the website
         run: |
-          npm ci
-          npm test
-          npm run build
-      - name: Put Vibling Next at /next/
-        run: |
-          rm -rf web/next
-          cp -r app/dist web/next
+          (cd app && npm ci)
+          bash scripts/build-site.sh
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: site
       - id: deploy
         uses: actions/deploy-pages@v4

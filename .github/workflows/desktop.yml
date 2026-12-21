@@ -27,6 +27,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Build the website that ships inside the app
+        working-directory: .
+        shell: bash
+        run: |
+          (cd app && npm ci)
+          bash scripts/build-site.sh --skip-tests
       - run: npm install --no-audit --no-fund
       - run: npm version ${{ inputs.version }} --no-git-tag-version --allow-same-version
       - run: npm run dist

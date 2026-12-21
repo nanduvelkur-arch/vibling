@@ -94,9 +94,9 @@ function Shell() {
           <div className="top-right">
             <span className="plan-pill" title="Your role and plan"><i /><span>{ws.role === 'owner' ? 'Owner' : 'Member'}<span className="long">{` · ${ws.plan}`}</span></span></span>
             <ThemeButton />
-            <a className="user" href="#/admin" title="Workspace settings" aria-label={`Signed in as ${ws.displayName}`}>
+            <a className="user" href="#/admin" title="Workspace settings" aria-label={ws.displayName ? `Workspace of ${ws.displayName}` : 'Workspace settings'}>
               <span className="avatar" aria-hidden="true">{ws.displayName.trim().charAt(0).toUpperCase() || 'V'}</span>
-              <span className="name">{ws.displayName}</span>
+              <span className="name">{ws.displayName || 'My workspace'}</span>
             </a>
             <button type="button" className="btn btn-primary" onClick={() => open({ kind: 'item', id: null })}><I.Plus />Add</button>
           </div>
@@ -108,6 +108,7 @@ function Shell() {
         {route === 'about' && <AboutPage />}
         {route === 'help' && <HelpPage />}
         {route === 'admin' && <AdminPage />}
+        <SiteFooter />
       </main>
       <nav className="tabbar" aria-label="Main">
         {ROUTES.map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.short}</a>)}
@@ -119,6 +120,23 @@ function Shell() {
       {overlay.kind === 'breakdown' && <BreakdownDialog which={overlay.which} onClose={close} />}
       <Toasts />
     </div>
+  );
+}
+
+/** Policy pages, downloads and the owner's site tools still live in the classic site at /classic/. */
+function SiteFooter() {
+  return (
+    <footer className="sitefoot">
+      <nav aria-label="Policies and more">
+        <a href="classic/#terms">Terms</a>
+        <a href="classic/#privacy">Privacy</a>
+        <a href="classic/#refunds">Refunds</a>
+        <a href="classic/#contact">Contact</a>
+        <a href="classic/#get">Get the app</a>
+        <a href="classic/">Classic Vibling</a>
+      </nav>
+      <span>© {new Date().getFullYear()} Vibling</span>
+    </footer>
   );
 }
 

@@ -23,7 +23,7 @@ export const DEFAULT_PREFS: Preferences = {
   browserNotifications: false,
 };
 
-export const DEFAULT_WORKSPACE: Workspace = { displayName: 'Nandu', plan: 'free', role: 'owner', defaultCurrency: 'USD' };
+export const DEFAULT_WORKSPACE: Workspace = { displayName: '', plan: 'free', role: 'owner', defaultCurrency: 'USD' };
 
 export function emptyData(): AppData {
   return { version: 1, items: [], prefs: structuredClone(DEFAULT_PREFS), workspace: { ...DEFAULT_WORKSPACE }, seeded: false, notified: [] };

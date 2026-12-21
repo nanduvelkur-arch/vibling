@@ -2,3 +2,4 @@ node_modules/
 desktop/dist/
 desktop/web/
 .DS_Store
+site/

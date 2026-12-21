@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { csvToRawItems, toCsv } from '../domain/csv';
 import { CURRENCIES } from '../domain/money';
+import { LEGACY_KEY, fromLegacy } from '../domain/legacy';
 import type { PaymentItem } from '../domain/types';
 import { normalizeData, normalizeItem } from '../domain/validate';
 import { STORAGE_KEY, useStore } from '../state/store';
@@ -19,6 +20,7 @@ export function AdminPage() {
   const file = useRef<HTMLInputElement>(null);
   const hasSample = data.items.some(i => i.sample);
   const bytes = new Blob([localStorage.getItem(STORAGE_KEY) ?? '']).size;
+  const legacy = (() => { try { return fromLegacy(JSON.parse(localStorage.getItem(LEGACY_KEY) || 'null'), today); } catch { return []; } })();
 
   async function readFile(f: File) {
     if (f.size > 5_000_000) { toast('That file is too big (over 5 MB)'); return; }
@@ -106,6 +108,20 @@ export function AdminPage() {
           <div className="card-body">
             <p className="muted">Removes every item from this browser. Download a backup first if you might want them back.</p>
             <div className="acts"><button type="button" className="btn btn-danger" onClick={() => setConfirmClear(true)} disabled={!data.items.length}><I.Trash />Clear all items</button></div>
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="card-head"><h2>Classic Vibling</h2></div>
+          <div className="card-body" style={{ display: 'grid', gap: 12 }}>
+            <p className="muted" style={{ margin: 0 }}>The earlier version of Vibling is still available. Cash flow, the forum, policy pages and the site owner’s settings are there.</p>
+            <div className="acts">
+              <button type="button" className="btn" disabled={!legacy.length} onClick={() => setPending({ items: legacy, skipped: 0, name: 'From classic Vibling in this browser' })}>
+                <I.Upload />{legacy.length ? `Bring over ${legacy.length} item${legacy.length === 1 ? '' : 's'}` : 'Nothing to bring over'}
+              </button>
+              <a className="btn" href="classic/">Open classic Vibling</a>
+              <a className="btn" href="classic/#admin">Site owner settings</a>
+            </div>
           </div>
         </section>
       </div>

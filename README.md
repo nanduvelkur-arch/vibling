@@ -7,15 +7,21 @@ People can ask questions, report problems and suggest ideas in the Forum.
 It's a plain website with no server and no accounts: each person's list is saved on their own device.
 It installs as an app on Windows, Mac, iPad, iPhone and Android, and works offline.
 
+The main site is the React + TypeScript app in `app/`. The earlier single-file site in `web/` is still published at
+`/classic/`: it has the policy pages, cash flow, forum, downloads page and the site owner's settings.
+Old links (`#terms`, `#privacy`, `#cashflow`, `#forum`, `/next/` and so on) forward to the right place, and anything a person
+saved in the classic site is brought over the first time they open the new one.
+
 ```
-web/          the app itself (this is the whole website)
-  index.html    the app
-  site.json     your published settings: About page, My payments look, plans, common answers, announcement, Google, forum and download settings, owner passcode
-  sw.js         offline support
-  manifest.webmanifest, icons/   what lets phones, tablets and computers install it
-desktop/      the Windows and Mac app (wraps the same web app)
+app/          the main site (React + TypeScript). See app/ENGINEERING.md
+web/          the classic site, published at /classic/
+  index.html    the classic app
+  site.json     your published settings for the classic site, owner passcode
+scripts/build-site.sh   builds both into site/ (main site at the root, classic at /classic/)
+vercel.json   tells Vercel to run that script and publish site/
+desktop/      the Windows and Mac app (ships the same built site)
 .github/workflows/
-  pages.yml     publishes web/ to GitHub Pages whenever it changes
+  pages.yml     publishes the site to GitHub Pages whenever app/ or web/ changes
   desktop.yml   builds Vibling-Setup.exe and Vibling.dmg and attaches them to a GitHub Release
 ```
 
@@ -23,14 +29,14 @@ desktop/      the Windows and Mac app (wraps the same web app)
 
 1. Push this folder to a GitHub repository (for example `yourname/vibling`).
 2. On GitHub, open the repository's **Settings**, then **Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. Open the **Actions** tab. **Publish website** runs on every change to `web/`; run it once by hand the first time.
+3. Open the **Actions** tab. **Publish website** runs on every change to `app/` or `web/`; run it once by hand the first time.
 4. Your site is at `https://yourname.github.io/vibling/`. To use your own domain, add it under **Settings**, then **Pages**, then **Custom domain**.
 
-Any static host works too (Netlify, Cloudflare Pages, Vercel): upload the `web` folder.
+The site is also on Vercel (https://vibling.vercel.app/), which redeploys on every push. Any static host works: run `scripts/build-site.sh` and upload the `site` folder.
 
 ## 2. Become the owner
 
-1. Open `https://yourname.github.io/vibling/#admin`, or press the gear (Settings) at the top, then **Sign in as the owner**.
+1. Open `https://yourname.github.io/vibling/classic/#admin`, or in the classic site press the gear (Settings) at the top, then **Sign in as the owner**.
 2. Create your **owner passcode**. Whoever knows it can open Admin and is never charged.
 3. In Admin, open **Settings** (or the gear, then **Site settings**) and fill in your website address and your GitHub repository (`yourname/vibling`).
 4. Open **Publish**, press **Download site.json**, and upload it to the `web` folder of your repository
@@ -110,12 +116,8 @@ Google Calendar sync talks directly from the person's device to Google.
 
 ## Policy pages
 
-Terms, Privacy, Refunds and Contact are linked at the bottom of every page (`#terms`, `#privacy`, `#refunds`, `#contact`). Fill in your business name, support email, state and country, and Stripe customer portal link in **Admin → Settings**, then publish. Stripe checks your site for these before it turns on live payments. They're a plain-language starting point, not legal advice.
-
-## Vibling Next (preview)
-
-A rebuild of the tracker in React + TypeScript lives in [`app/`](app/). It has a redesigned dashboard, clickable summary cards, a calendar that stays in sync with the Coming Up list, an add/edit panel with cancel-by deadlines and reminders, calendar export with alarms, page customization, Help and Admin (JSON/CSV import and export). It's published at **https://nanduvelkur-arch.github.io/vibling/next/** next to the current site, which is unchanged. See [`app/ENGINEERING.md`](app/ENGINEERING.md) for how it works.
+Terms, Privacy, Refunds and Contact are linked at the bottom of every page. They live in the classic site (`/classic/#terms` and so on), and the old addresses (`/#terms`) still work. Fill in your business name, support email, state and country, and Stripe customer portal link in the classic site's **Admin → Settings**, then publish. Stripe checks your site for these before it turns on live payments. They're a plain-language starting point, not legal advice.
 
 ## Vercel
 
-`vercel.json` makes Vercel serve the same site as GitHub Pages: it builds `app/` into `web/next/` and publishes `web/`. In the Vercel project, leave **Root Directory** empty and set **Framework Preset** to **Other** so this file is used.
+`vercel.json` makes Vercel build and serve the same site as GitHub Pages (`scripts/build-site.sh`, output `site/`). In the Vercel project, leave **Root Directory** empty and set **Framework Preset** to **Other** so this file is used.

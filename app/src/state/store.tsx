@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { addDays, compare, isPlainDate, todayLocal } from '../domain/dates';
 import { monthlyEquivalent, nextDue } from '../domain/recurrence';
+import { LEGACY_KEY, fromLegacy } from '../domain/legacy';
 import { sampleItems } from '../domain/sample';
 import type { AppData, PaymentItem, PlainDate, Preferences, Workspace } from '../domain/types';
 import { emptyData, normalizeData } from '../domain/validate';
@@ -93,6 +94,11 @@ function load(today: PlainDate): AppData {
     if (raw) return normalizeData(JSON.parse(raw), today);
   } catch { /* corrupt or blocked storage: start fresh rather than crash */ }
   const d = emptyData();
+  // First visit after the classic site: bring its list over (it stays untouched at /classic/).
+  try {
+    const legacy = fromLegacy(JSON.parse(localStorage.getItem(LEGACY_KEY) || 'null'), today);
+    if (legacy.length) return { ...d, seeded: true, items: legacy };
+  } catch { /* nothing usable to carry over */ }
   // First visit: show a realistic dashboard. "Remove sample data" in Admin clears it for good.
   return { ...d, seeded: true, items: sampleItems(today) };
 }

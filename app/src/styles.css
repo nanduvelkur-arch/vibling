@@ -176,6 +176,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; font-size: 12px; color: #fff; background: linear-gradient(135deg, #f97316, #db2777); flex: none; }
 .main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px 20px 64px; }
 .tabbar { display: none; }
+.sitefoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-3); }
+.sitefoot nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.sitefoot a { color: var(--text-2); }
 
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
 .page-head .sub { color: var(--text-3); margin-top: 4px; font-size: 13.5px; }

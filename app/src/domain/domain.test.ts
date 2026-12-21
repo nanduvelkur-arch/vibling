@@ -7,6 +7,7 @@ import { computeKpis, eventsBetween, filterItems, phaseOf } from './selectors';
 import { csvToRawItems, toCsv } from './csv';
 import { normalizeData, normalizeItem } from './validate';
 import { sampleItems } from './sample';
+import { fromLegacy } from './legacy';
 import type { PaymentItem, PlainDate } from './types';
 
 const D = (s: string) => s as PlainDate;
@@ -183,5 +184,29 @@ describe('validate', () => {
     expect(d.items.map(i => i.title)).toEqual(['Good']);
     expect(d.items[0]!.cadence.unit).toBe('month');
     expect(d.prefs.warnDays).toBe(30);
+  });
+});
+
+describe('classic site import', () => {
+  const today = D('2026-12-21');
+  it('converts classic items, keeping kind, price, cadence, status and savings', () => {
+    const items = fromLegacy({ isSample: false, items: [
+      { id: 'a', name: 'StreamMax', kind: 'trial', status: 'active', start: '2026-12-10', end: '2026-12-28', price: 15.99, per: 'month', url: 'https://example.com/cancel' },
+      { id: 'b', name: 'Gym', kind: 'sub', status: 'cancelled', end: '2026-12-05', price: 30, per: 'month' },
+      { id: 'c', name: 'Insurance', kind: 'bill', status: 'active', end: '2027-01-15', price: 120, per: 'quarter' },
+      { id: 'd', name: 'Car repair', kind: 'once', status: 'paid', end: '2026-12-02', price: 410.5 },
+      { name: '', kind: 'sub', end: '2026-12-01' },
+    ] }, today);
+    expect(items.map(i => i.title)).toEqual(['StreamMax', 'Gym', 'Insurance', 'Car repair']);
+    const [t, g, b, o] = items as [PaymentItem, PaymentItem, PaymentItem, PaymentItem];
+    expect(t).toMatchObject({ id: 'classic-a', type: 'trial', amount: 1599, trialEndsAt: '2026-12-28', cancelByDate: '2026-12-27', url: 'https://example.com/cancel' });
+    expect(g).toMatchObject({ type: 'subscription', status: 'cancelled', savedMonthlyAmount: 3000 });
+    expect(b).toMatchObject({ type: 'bill', autoRenew: false, cadence: { unit: 'month', every: 3 } });
+    expect(o).toMatchObject({ type: 'bill', status: 'paid', amount: 41050, cadence: { unit: 'once', every: 1 } });
+  });
+  it('ignores the classic example list and junk', () => {
+    expect(fromLegacy({ isSample: true, items: [{ name: 'X', kind: 'sub', end: '2026-12-30' }] }, today)).toEqual([]);
+    expect(fromLegacy(null, today)).toEqual([]);
+    expect(fromLegacy({ items: 'nope' }, today)).toEqual([]);
   });
 });

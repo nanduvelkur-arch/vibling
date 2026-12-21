@@ -70,7 +70,7 @@ function createWindow() {
     e.preventDefault();
     if (/^(https?|mailto|sms|tel):/.test(url)) shell.openExternal(url);
   });
-  win.loadURL(origin + '/#trials');
+  win.loadURL(origin + '/#/payments');
   win.on('closed', () => { win = null; });
 }
 
