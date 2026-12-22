@@ -141,6 +141,36 @@ Because Vibling has no server, plans are unlocked with a code shown after paymen
 That's fine to start with; to stop people sharing codes or to manage seats properly you'd later add a small server
 (for example Stripe webhooks with Supabase or Firebase).
 
+## 8. Android app on Google Play
+
+The Android app (`android/`) opens https://vibling.vercel.app full screen as its own app (a *Trusted Web Activity*), so
+it always shows the latest website and shares the list with Chrome on that phone. App ID: `com.vibling.app`.
+
+**One-time: the signing password.** The upload key `android/upload-key.p12` is encrypted. Its password was given to
+you once; keep it in a password manager. Add it to GitHub: open the repository, **Settings → Secrets and variables →
+Actions → New repository secret**, name it `ANDROID_KEY_PASSWORD`, paste the password, **Add secret**.
+
+**Build:** **Actions → Build Android app → Run workflow**, type a version (1.0.0 first, then higher each time).
+The release named *Vibling for Android* has **Vibling.aab** (for Google Play) and **Vibling.apk** (to try on a phone).
+
+**Google Play Console** (https://play.google.com/console/signup):
+1. Create a developer account: **Personal**, US$25 once. You must be 18 or over, so a parent or guardian signs up and
+   verifies their ID; their name is shown as the developer. Google also asks you to verify an Android phone.
+2. **Create app**: name Vibling, App, Free. Fill in the store listing and the App content forms with
+   `android/store-listing/LISTING.md` and the pictures in that folder.
+3. **Test and release → Testing → Closed testing → Create track**, then **Create new release**, upload
+   **Vibling.aab**, and roll it out. New personal accounts must have **at least 12 testers opted in for 14 days in a
+   row** before Google allows a public release: add friends' and family's Gmail addresses as testers and send them
+   the opt-in link.
+4. After the first upload, open **Test and release → App integrity → App signing**, copy the **SHA-256 certificate
+   fingerprint** of the *App signing key*, and add it to `app/public/.well-known/assetlinks.json` (or send it to
+   me). Without it, the app from Google Play shows a small browser bar at the top.
+5. After the 14 days: **Dashboard → Apply for production**, answer the questions, then release to **Production**.
+   Reviews usually take a few days.
+
+**Paid plans:** if paid plans unlock features inside the Android app, Google requires Google Play Billing for that
+(15% fee for the first US$1M a year). Payments made on the website with Stripe are fine.
+
 ## Privacy
 
 Vibling has no server and no analytics. Each person's payments, money numbers and calendar stay in their browser

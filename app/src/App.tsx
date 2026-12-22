@@ -9,6 +9,9 @@ import { LEGAL_PAGES, LegalPage, type LegalId } from './pages/Legal';
 import { PaymentsPage } from './pages/Payments';
 import { useCalendarAutoSync } from './state/calendarLink';
 import { useOwner } from './state/owner';
+import { isStandalone } from './state/device';
+/** Opened as an installed app (Home Screen, Android app, Chrome app): no Download button. */
+const INSTALLED = isStandalone();
 import { InstallHint } from './ui/InstallHint';
 import { AnnouncementBar } from './ui/Announcements';
 import { StoreProvider, useReminderNotifications, useStore } from './state/store';
@@ -111,7 +114,7 @@ function Shell() {
             {ROUTES.map(r => navLabel(r, owner)).map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}</a>)}
           </nav>
           <div className="top-right">
-            {!IN_DESKTOP_APP && <a className={`btn btn-download${route === 'get' ? ' on' : ''}`} href="#/get" title="Download Vibling for Mac, Windows, iPhone, iPad or Android"><I.Download /><span className="lbl">Download</span></a>}
+            {!IN_DESKTOP_APP && !INSTALLED && <a className={`btn btn-download${route === 'get' ? ' on' : ''}`} href="#/get" title="Download Vibling for Mac, Windows, iPhone, iPad or Android"><I.Download /><span className="lbl">Download</span></a>}
             <a className="btn btn-ghost btn-icon" href="#/help" aria-label="Help" title="Help" aria-current={route === 'help' ? 'page' : undefined}><I.Help /></a>
             <ThemeButton />
             <a className="btn btn-ghost btn-icon tb-settings" href="#/admin" aria-label={owner ? 'Admin and settings' : 'Settings'} title={owner ? 'Admin and settings' : 'Settings'} aria-current={route === 'admin' ? 'page' : undefined}><I.Gear /></a>
