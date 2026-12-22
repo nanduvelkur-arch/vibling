@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bar">#FFFFFF</color>
+    <color name="bar_dark">#17191D</color>
+    <color name="splash">#F5F6F8</color>
+    <color name="brand">#0A6FE0</color>
+</resources>

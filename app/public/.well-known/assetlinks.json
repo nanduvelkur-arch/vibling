@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vibling.app",
+      "sha256_cert_fingerprints": [
+        "7A:EB:D3:EF:4C:B3:ED:96:0F:08:20:4D:20:F3:0B:36:5C:22:1B:E7:13:31:81:2F:01:CC:D6:58:43:64:3D:D5"
+      ]
+    }
+  }
+]

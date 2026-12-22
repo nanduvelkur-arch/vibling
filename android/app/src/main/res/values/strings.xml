@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vibling</string>
+    <string name="host">vibling.vercel.app</string>
+    <string name="launch_url">https://vibling.vercel.app/#/payments</string>
+    <string name="provider_authority">com.vibling.app.fileprovider</string>
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://vibling.vercel.app\" } }]</string>
+</resources>
