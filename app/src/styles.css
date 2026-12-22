@@ -829,3 +829,28 @@ a, button, .btn, label, summary, [role="button"] { touch-action: manipulation; }
   .forum-bar .search { margin-left: 0; flex: 1 1 100%; }
   .forum-bar .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 }
+
+/* announcements */
+.announcements { display: grid; gap: 8px; margin-bottom: 16px; }
+.announce { display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 14px; border: 1px solid; border-radius: var(--radius-lg); font-size: 14px; color: var(--text); }
+.announce > svg { width: 18px; height: 18px; flex: none; }
+.announce p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.announce a { font-weight: 600; white-space: nowrap; }
+.announce.info { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.announce.info > svg { color: var(--accent); }
+.announce.good { background: var(--done-soft); border-color: color-mix(in srgb, var(--done) 30%, transparent); }
+.announce.good > svg { color: var(--done); }
+.announce.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.announce.warn > svg { color: var(--warn); }
+.announce.preview { padding-right: 14px; }
+.ann-form { display: grid; gap: 12px; }
+.ann-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.ann-row .select { min-width: 170px; }
+.ann-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+.ann-list li { display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 13.5px; }
+.ann-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.get-chrome { margin: 4px 0 0; }
+/* a Settings gear is always in the top bar; on phones it replaces the avatar */
+@media (max-width: 760px) { .top-right .user { display: none; } }
+/* the smallest phones (iPhone SE, 320px): just the logo, no "Vibling" text, so everything fits */
+@media (max-width: 380px) { .brand { font-size: 0; gap: 0; } .top-right { gap: 4px; } }

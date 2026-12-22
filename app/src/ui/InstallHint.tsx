@@ -3,6 +3,7 @@ import { normalizeData } from '../domain/validate';
 import { isIOS, isIPad, isStandalone, readTransfer, transferText } from '../state/device';
 import { useStore } from '../state/store';
 import { I } from './icons';
+import { installApp, useCanInstall } from '../state/install';
 
 /** Copy the list in Safari, paste it in the Home Screen app (they keep separate storage on iPhone and iPad). */
 export function useMoveList() {
@@ -37,8 +38,25 @@ export function InstallHint() {
   const [hidden, setHidden] = useState(() => {
     try { return Number(localStorage.getItem(DISMISS) || 0) > Date.now(); } catch { return false; }
   });
-  if (hidden || !isIOS() || isStandalone()) return null;
+  const canInstall = useCanInstall();
+  const { toast } = useStore();
   const dismiss = () => { try { localStorage.setItem(DISMISS, String(Date.now() + 30 * 86400000)); } catch { /* storage blocked */ } setHidden(true); };
+  if (hidden || isStandalone()) return null;
+  if (!isIOS()) {
+    // Chrome, Edge and Android offer to install Vibling as an app: show that offer as our own button.
+    if (!canInstall) return null;
+    return (
+      <aside className="install-hint" aria-label="Install Vibling as an app">
+        <span className="brand-mark" aria-hidden="true"><I.Logo /></span>
+        <div className="install-text">
+          <b>Install Vibling as an app</b>
+          <span>It gets its own icon and window, opens without the browser, and works offline. Your list comes with it.</span>
+        </div>
+        <button type="button" className="btn btn-primary btn-sm" onClick={async () => { if (await installApp()) toast('Vibling is installed. Open it from your apps.'); }}><I.Download />Install</button>
+        <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="Not now" title="Not now" onClick={dismiss}><I.X /></button>
+      </aside>
+    );
+  }
   return (
     <aside className="install-hint" aria-label="Add Vibling to your Home Screen">
       <span className="brand-mark" aria-hidden="true"><I.Logo /></span>

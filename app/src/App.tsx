@@ -10,6 +10,7 @@ import { PaymentsPage } from './pages/Payments';
 import { useCalendarAutoSync } from './state/calendarLink';
 import { useOwner } from './state/owner';
 import { InstallHint } from './ui/InstallHint';
+import { AnnouncementBar } from './ui/Announcements';
 import { StoreProvider, useReminderNotifications, useStore } from './state/store';
 import { UiProvider, useUi } from './state/ui';
 import { Toasts } from './ui/common';
@@ -113,6 +114,7 @@ function Shell() {
             {!IN_DESKTOP_APP && <a className={`btn btn-download${route === 'get' ? ' on' : ''}`} href="#/get" title="Download Vibling for Mac, Windows, iPhone, iPad or Android"><I.Download /><span className="lbl">Download</span></a>}
             <a className="btn btn-ghost btn-icon" href="#/help" aria-label="Help" title="Help" aria-current={route === 'help' ? 'page' : undefined}><I.Help /></a>
             <ThemeButton />
+            <a className="btn btn-ghost btn-icon tb-settings" href="#/admin" aria-label={owner ? 'Admin and settings' : 'Settings'} title={owner ? 'Admin and settings' : 'Settings'} aria-current={route === 'admin' ? 'page' : undefined}><I.Gear /></a>
             <a className="user" href="#/admin" title="Workspace settings" aria-label={ws.displayName ? `Workspace of ${ws.displayName}` : 'Workspace settings'}>
               <span className="avatar" aria-hidden="true">{ws.displayName.trim().charAt(0).toUpperCase() || 'V'}</span>
               <span className="name">{ws.displayName || 'My workspace'}</span>
@@ -122,6 +124,7 @@ function Shell() {
         </div>
       </header>
       <main id="main" className="main" tabIndex={-1}>
+        <AnnouncementBar />
         {route !== 'get' && <InstallHint />}
         {route === 'payments' && <PaymentsPage />}
         {route === 'calendar' && <CalendarPage />}

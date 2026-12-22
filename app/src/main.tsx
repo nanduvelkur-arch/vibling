@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 import { isStandalone, keepStorage } from './state/device';
+import { listenForInstall } from './state/install';
 
 // Home Screen app (iPhone, iPad, Android) and desktop app: let CSS adjust spacing for the status bar and home indicator.
 if (isStandalone()) document.documentElement.dataset.standalone = '';
 keepStorage();
+listenForInstall(); // Chrome's install offer can come before React has started
 
 // Classic-only pages (owner code, setup) moved to /classic/ when this app became the main site:
 // old links to them keep working. Policies and downloads (#terms, #privacy, ...) are pages of this app.

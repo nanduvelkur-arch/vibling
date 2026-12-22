@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Important } from '../ui/common';
 import { I } from '../ui/icons';
+import { installApp, useCanInstall } from '../state/install';
 
 /**
  * Policy pages (Terms, Privacy, Refunds, Contact) and the downloads page.
@@ -168,7 +169,7 @@ export function LegalPage({ id }: { id: LegalId }) {
   );
 }
 
-type OS = 'mac' | 'windows' | 'ios' | 'android';
+type OS = 'mac' | 'windows' | 'ios' | 'android' | 'chrome';
 
 /** Best guess at the visitor's device, to put the right download first. */
 function detectOS(): OS | null {
@@ -178,6 +179,7 @@ function detectOS(): OS | null {
   if (/Android/.test(ua)) return 'android';
   if (/Mac/.test(plat) || /Mac OS X/.test(ua)) return 'mac';
   if (/Win/.test(plat) || /Windows/.test(ua)) return 'windows';
+  if (/CrOS|Linux/.test(ua)) return 'chrome'; // Chromebook or Linux: install from the browser
   return null;
 }
 
@@ -185,6 +187,7 @@ function detectOS(): OS | null {
 function GetApp({ repo }: { repo: string }) {
   const base = `https://github.com/${repo}/releases/latest`;
   const os = detectOS();
+  const canInstall = useCanInstall();
   const plats: { id: OS; name: string; file?: string; href?: string; size?: string; steps: ReactNode; note: ReactNode }[] = [
     {
       id: 'mac', name: 'Mac', file: 'Vibling.dmg', href: `${base}/download/Vibling.dmg`, size: 'about 170 MB',
@@ -228,6 +231,15 @@ function GetApp({ repo }: { repo: string }) {
       </Important>,
     },
     {
+      id: 'chrome', name: 'Chrome or Edge (any computer)',
+      steps: <ol className="dl-steps">
+        <li>Open this website in <b>Chrome</b> (or Microsoft Edge).</li>
+        <li>Click the <b>install icon</b> <I.Download width={15} height={15} style={{ verticalAlign: -2 }} /> at the right end of the address bar. Or open the <b>⋮</b> menu, then <b>Cast, save, and share</b>, then <b>Install page as app</b> (in Edge: <b>⋯</b>, then <b>Apps</b>, then <b>Install this site as an app</b>).</li>
+        <li>Click <b>Install</b>. Vibling opens in its own window and appears with your other apps (Start menu, Dock, Launchpad or the Chrome apps page).</li>
+      </ol>,
+      note: <Important><p>The installed app shares your list with Chrome on this computer, so nothing needs moving. To remove it, open Vibling, then the <b>⋮</b> menu in its window, then <b>Uninstall</b>.</p></Important>,
+    },
+    {
       id: 'android', name: 'Android',
       steps: <ol className="dl-steps">
         <li>Open this website in <b>Chrome</b>.</li>
@@ -246,9 +258,10 @@ function GetApp({ repo }: { repo: string }) {
       <section className="card get-hero"><div className="card-body">
         <span className="brand-mark get-mark"><I.Logo /></span>
         {mine ? <>
-          <h2>{mine.href ? `Vibling for ${mine.name}` : 'Add Vibling to your Home Screen'}</h2>
+          <h2>{mine.href ? `Vibling for ${mine.name}` : mine.id === 'chrome' ? 'Install Vibling from Chrome' : 'Add Vibling to your Home Screen'}</h2>
           {mine.href
             ? <a className="btn btn-primary btn-xl" href={mine.href}><I.Download />Download for {mine.id === 'mac' ? 'Mac' : 'Windows'}</a>
+            : canInstall && mine.id !== 'ios' ? <button type="button" className="btn btn-primary btn-xl" onClick={() => void installApp()}><I.Download />Install Vibling</button>
             : <button type="button" className="btn btn-primary btn-xl" onClick={() => jump(mine.id)}>See the steps</button>}
           {mine.file && <p className="muted small">{mine.file} · {mine.size} · free · latest version</p>}
         </> : <h2>Choose your device</h2>}
@@ -256,6 +269,7 @@ function GetApp({ repo }: { repo: string }) {
           {plats.filter(p => p.href && p !== mine).map(p => <a key={p.id} className="btn" href={p.href}><I.Download />Download for {p.id === 'mac' ? 'Mac' : 'Windows'}</a>)}
           {plats.filter(p => !p.href && p !== mine).map(p => <button type="button" key={p.id} className="btn" onClick={() => jump(p.id)}>{p.name}</button>)}
         </div>
+        {canInstall && mine?.href && <p className="get-chrome"><button type="button" className="btn" onClick={() => void installApp()}><I.Download />Install from this browser instead</button></p>}
         <p className="muted small">Or keep using it right here in your browser: nothing to install.</p>
       </div></section>
 

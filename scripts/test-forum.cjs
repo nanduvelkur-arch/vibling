@@ -100,3 +100,27 @@ test('owner sign-in attempts are limited', async () => {
 test('published owner hash is the classic site’s', () => {
   assert.match(L.ownerHash({}), /^[0-9a-f]{64}$/);
 });
+
+test('announcements: owner only, links checked, expiry, max 3', async () => {
+  const db = fakeRedis(); let t = Date.parse('2026-12-22T10:00:00Z');
+  const now = () => t;
+  const A = require('../api/announce.js').makeHandler({ env, fetchImpl: db.fetchImpl, now });
+  const O = owner.makeHandler({ env, fetchImpl: db.fetchImpl, now });
+  assert.deepStrictEqual((await call(require('../api/announce.js').makeHandler({ env: {} }), {})).json, { items: [], setUp: false });
+  assert.strictEqual((await call(A, { method: 'POST', body: { action: 'add', text: 'Hello everyone' } })).status, 403);
+  const tok = (await call(O, { method: 'POST', body: { passcode: PASS } })).json.token;
+  const H = { 'x-owner-token': tok };
+  assert.strictEqual((await call(A, { method: 'POST', headers: H, body: { action: 'add', text: 'Hi', link: '' } })).json.error, 'text');
+  assert.strictEqual((await call(A, { method: 'POST', headers: H, body: { action: 'add', text: 'Bad link', link: 'javascript:alert(1)' } })).json.error, 'link');
+  const a = await call(A, { method: 'POST', headers: H, body: { action: 'add', text: 'New: link your calendar', link: '#/payments', tone: 'good', days: 2 } });
+  assert.strictEqual(a.status, 200); assert.strictEqual(a.json.item.link, '#/payments');
+  const g = await call(A, {});
+  assert.strictEqual(g.json.items.length, 1); assert.match(g.headers['cache-control'], /s-maxage=30/);
+  for (const n of [1, 2, 3]) await call(A, { method: 'POST', headers: H, body: { action: 'add', text: `Note ${n}` } });
+  assert.strictEqual((await call(A, {})).json.items.length, 3);
+  t += 3 * 86400000; // the 2-day one has expired (it was dropped anyway as the oldest)
+  const left = (await call(A, {})).json.items;
+  assert.deepStrictEqual(left.map(x => x.text), ['Note 3', 'Note 2', 'Note 1']);
+  await call(A, { method: 'POST', headers: H, body: { action: 'remove', id: left[0].id } });
+  assert.strictEqual((await call(A, {})).json.items.length, 2);
+});

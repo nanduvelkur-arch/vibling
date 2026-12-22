@@ -10,6 +10,7 @@ import { I } from '../ui/icons';
 import { NotificationSwitch } from '../ui/Panels';
 import { signIn, signOut, useOwner } from '../state/owner';
 import { AppOnDevice } from '../ui/InstallHint';
+import { AnnouncementEditor } from '../ui/Announcements';
 
 interface Pending { name: string; items: PaymentItem[]; skipped: number }
 
@@ -48,6 +49,7 @@ export function AdminPage() {
       </div>
       <div className="admin-grid">
         {owner && <OwnerCard />}
+        {owner && <AnnouncementEditor />}
         <AppOnDevice />
         <section className="card">
           <div className="card-head"><h2>Workspace</h2></div>

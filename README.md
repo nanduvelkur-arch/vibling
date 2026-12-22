@@ -117,6 +117,21 @@ Vercel, the forum says it isn't open yet.
   and a hidden field that catches simple bots.
 - People can delete their own posts and replies from the device they wrote them on.
 
+## 6b. Announcements
+
+Signed in as the owner (section 2), open **Admin → Announcements**, write the message, add a link if you like
+(`https://…` or a Vibling page such as `#/forum`), choose a style and how long to show it, then **Post announcement**.
+It appears at the top of Vibling for everyone within about 30 seconds; each person can close it. Up to 3 at a time;
+remove one from the same card. Uses the same Upstash database as the forum.
+
+## 6c. Chrome, Edge and Google search
+
+- **Install from Chrome or Edge:** Vibling offers an **Install** button itself when the browser allows it, or use the
+  install icon in the address bar. It then opens in its own window with the other apps. Steps are on the Download page.
+- **Showing up in Google:** add the site in Google Search Console (https://search.google.com/search-console), choose
+  **URL prefix**, enter `https://vibling.vercel.app/`, verify with the **HTML tag** method (send it to me and I'll add it),
+  then submit `sitemap.xml` under **Sitemaps**. New sites usually appear within a few days to a few weeks.
+
 ## 7. Payments (Stripe)
 
 Admin, then **Payments and plans**, has step-by-step instructions: make a Stripe Payment Link for each plan, paste it in,
