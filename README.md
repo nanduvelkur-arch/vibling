@@ -1,10 +1,13 @@
 # Vibling
 
+**Use it: [vibling.vercel.app](https://vibling.vercel.app/)** · [Download for Mac and Windows](https://vibling.vercel.app/#/get)
+
 Vibling warns you before free trials, subscriptions and bills charge you, puts every due date on one calendar,
 and explains your cash flow (income, spending, loans, savings) in plain words with charts.
 People can ask questions, report problems and suggest ideas in the Forum.
 
-It's a plain website with no server and no accounts: each person's list is saved on their own device.
+There are no accounts: each person's list is saved on their own device. A small server stores only what people choose
+to share (forum posts, a linked calendar, the owner's announcements).
 It installs as an app on Windows, Mac, iPad, iPhone and Android, and works offline.
 
 The main site is the React + TypeScript app in `app/`. The earlier single-file site in `web/` is still published at
@@ -69,6 +72,11 @@ The Mac app can also read Mac Calendar and keep a "Vibling" calendar up to date.
 
 To try the desktop app on your own computer: install Node.js, then in `desktop/` run `npm install` and `npm start`.
 
+**Updates:** from version 1.3.6 the desktop app loads the latest website from https://vibling.vercel.app each time it
+opens, and checks every 15 minutes while it's open (it reloads while the window is in the background). Lists stay
+on the computer, and offline it uses the copy it kept last time. A new download is only needed for changes to the
+app itself (its window, Mac Calendar access, notifications).
+
 ## 4. iPad and iPhone
 
 Open the website in **Safari**, tap **Share**, then **Add to Home Screen** (keep **Open as Web App** on), then **Add**.
@@ -128,9 +136,13 @@ remove one from the same card. Uses the same Upstash database as the forum.
 
 - **Install from Chrome or Edge:** Vibling offers an **Install** button itself when the browser allows it, or use the
   install icon in the address bar. It then opens in its own window with the other apps. Steps are on the Download page.
-- **Showing up in Google:** add the site in Google Search Console (https://search.google.com/search-console), choose
-  **URL prefix**, enter `https://vibling.vercel.app/`, verify with the **HTML tag** method (send it to me and I'll add it),
-  then submit `sitemap.xml` under **Sitemaps**. New sites usually appear within a few days to a few weeks.
+- **Showing up in search:** the site has a sitemap, a search-readable intro and structured data, and the
+  *Tell search engines* workflow notifies Bing (which also feeds DuckDuckGo, Yahoo and Ecosia) after every update.
+  For **Google**: open https://search.google.com/search-console, **Add property → URL prefix**, enter
+  `https://vibling.vercel.app/`, choose **HTML tag**, and send me the `content="…"` code (or add the tag to
+  `app/index.html`). After it's verified, submit `sitemap.xml` under **Sitemaps**, then use **URL inspection →
+  Request indexing** on the home page. For Bing, https://www.bing.com/webmasters can import the site from
+  Search Console. New sites usually show up within a few days to a few weeks.
 
 ## 7. Payments (Stripe)
 

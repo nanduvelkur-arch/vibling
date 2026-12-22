@@ -23,6 +23,24 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="format-detection" content="telephone=no" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", "name": "Vibling", "url": "https://vibling.vercel.app/" },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Vibling",
+            "url": "https://vibling.vercel.app/",
+            "description": "Vibling tracks free trials, subscriptions and bills, warns you before you're charged, and shows it all on one calendar.",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web, Windows, macOS, iOS, iPadOS, Android",
+            "image": "https://vibling.vercel.app/icons/icon-512.png",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
     <title>Vibling: free trial, subscription and bill tracker</title>
     <script>
       // Apply the saved theme before first paint so dark mode never flashes white.
@@ -32,9 +50,25 @@
         if (p.density === 'compact') document.documentElement.dataset.density = 'compact';
       } catch (e) {}
     </script>
+    <style>
+      .prerender { max-width: 560px; margin: 18vh auto 0; padding: 0 24px; text-align: center; font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: #3a434e; }
+      .prerender img { border-radius: 14px; }
+      .prerender h1 { margin: 12px 0 8px; font-size: 28px; color: #14181d; }
+      .prerender-links { font-size: 13.5px; }
+      .prerender a { color: #0a5bbd; }
+      @media (prefers-color-scheme: dark) { .prerender { color: #c3c8cf; } .prerender h1 { color: #e8eaed; } .prerender a { color: #8cbcff; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!-- Shown for a moment while Vibling starts, and read by search engines. Replaced when the app loads. -->
+      <main class="prerender">
+        <img src="./icons/icon-192.png" width="64" height="64" alt="" />
+        <h1>Vibling</h1>
+        <p>Vibling keeps your free trials, subscriptions and bills in one list. It works out the last day to cancel, warns you before you’re charged, and puts every payment on your calendar.</p>
+        <p class="prerender-links"><a href="#/about">About Vibling</a> · <a href="#/get">Download for Mac, Windows, iPhone, iPad and Android</a> · <a href="#/help">Help</a> · <a href="#/forum">Forum</a> · <a href="#/privacy">Privacy</a></p>
+        <noscript><p>Vibling needs JavaScript turned on.</p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

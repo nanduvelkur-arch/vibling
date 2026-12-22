@@ -1,0 +1,22 @@
+# Tells Bing (and through it DuckDuckGo, Yahoo and Ecosia) and Yandex that Vibling changed, so they show the
+# latest version in search. Google doesn't take these notices: it finds the site through Search Console
+# (README, section 6c) and links to it. The key is public on purpose; it only proves the site sends the notice.
+name: Tell search engines
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'web/**']
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for the website to update
+        run: sleep 120
+      - name: Send the notice (IndexNow)
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            -d '{"host":"vibling.vercel.app","key":"e3c13d8f8e807aebc96f7240477b2d7a","keyLocation":"https://vibling.vercel.app/e3c13d8f8e807aebc96f7240477b2d7a.txt","urlList":["https://vibling.vercel.app/","https://vibling.vercel.app/classic/"]}')
+          echo "IndexNow answered $code"
+          case "$code" in 200|202) ;; *) echo "::warning::IndexNow answered $code; search engines will still find the site, just later." ;; esac

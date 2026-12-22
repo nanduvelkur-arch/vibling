@@ -1,52 +1,31 @@
 // Vibling desktop app (Windows and macOS).
-// It serves the same web app from inside the app on http://localhost:47321, so it works offline, keeps its data
-// in one place, and Google sign-in can allow that address. site.json (the owner's published settings) is read from
-// the live website when there's a connection, so About page, prices and help stay current without a new download.
+// It serves Vibling from inside the app on http://localhost:47321, so saved lists stay in one place and it works
+// offline. The files themselves come from the live website (https://vibling.vercel.app) whenever there's a
+// connection, so the app always matches the website: no new download needed for updates. Each file fetched is kept
+// in the app's own folder; without a connection the app uses that copy, or the copy it shipped with.
 const { app, BrowserWindow, shell, ipcMain, Notification } = require('electron');
-const http = require('http');
-const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const { makeServer } = require('./server');
 
 const WEB = path.join(__dirname, 'web');
+const LIVE = process.env.VIBLING_SITE || 'https://vibling.vercel.app';
 const PORTS = [47321, 47322, 47323];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css; charset=utf-8', '.ico': 'image/x-icon' };
-
 let origin = '';
-let liveUrl = '';
-try { liveUrl = JSON.parse(fs.readFileSync(path.join(WEB, 'site.json'), 'utf8'))?.config?.siteUrl || ''; } catch (e) {}
+let site = null;
 
-async function siteJson() {
-  if (/^https:\/\//.test(liveUrl)) {
-    try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
-      const r = await fetch(new URL('site.json', liveUrl), { signal: ctl.signal, cache: 'no-store' }); clearTimeout(t);
-      if (r.ok) { const txt = await r.text(); JSON.parse(txt); return txt; }
-    } catch (e) {}
-  }
-  return fs.readFileSync(path.join(WEB, 'site.json'), 'utf8');
+/** Every 15 minutes: if the website has a new version, load it. Done while the window is in the background, so
+ *  nobody loses what they're typing. Lists are saved on the device, so a reload keeps them. */
+let updateReady = false;
+async function checkForUpdate() {
+  if (!site || !win || !(await site.hasUpdate())) return;
+  updateReady = true;
+  if (!win.isFocused() || !win.isVisible()) reloadForUpdate();
 }
-
-function serve(port) {
-  return new Promise((resolve, reject) => {
-    const srv = http.createServer(async (req, res) => {
-      try {
-        let p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-        if (p === '/') p = '/index.html';
-        if (p === '/site.json') { const t = await siteJson(); res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' }); return res.end(t); }
-        const f = path.normalize(path.join(WEB, p));
-        if (!f.startsWith(WEB + path.sep)) { res.writeHead(403); return res.end(); }
-        fs.readFile(f, (err, buf) => {
-          if (err) { res.writeHead(404); return res.end('Not found'); }
-          res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-          res.end(buf);
-        });
-      } catch (e) { res.writeHead(500); res.end(); }
-    });
-    srv.once('error', reject);
-    srv.listen(port, '127.0.0.1', () => resolve(srv));
-  });
+function reloadForUpdate() {
+  if (!updateReady || !win) return;
+  updateReady = false;
+  win.webContents.reloadIgnoringCache();
 }
 
 function fromApp(e) { return !!origin && String(e.senderFrame?.url || '').startsWith(origin + '/'); }
@@ -71,6 +50,9 @@ function createWindow() {
     if (/^(https?|mailto|sms|tel|webcal):/.test(url)) shell.openExternal(url);
   });
   win.loadURL(origin + '/#/payments');
+  win.on('blur', reloadForUpdate);
+  win.on('hide', reloadForUpdate);
+  win.on('minimize', reloadForUpdate);
   win.on('closed', () => { win = null; });
 }
 
@@ -118,7 +100,11 @@ else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(async () => {
     if (process.platform === 'win32') app.setAppUserModelId('app.vibling.desktop');
-    for (const port of PORTS) { try { await serve(port); origin = 'http://localhost:' + port; break; } catch (e) {} }
+    for (const port of PORTS) {
+      const s = makeServer({ web: WEB, cache: path.join(app.getPath('userData'), 'website'), live: LIVE });
+      try { await s.listen(port); site = s; origin = 'http://localhost:' + port; break; } catch (e) {}
+    }
+    setInterval(checkForUpdate, 15 * 60 * 1000);
     if (!origin) { const { dialog } = require('electron'); dialog.showErrorBox('Vibling', 'Vibling couldn\u2019t start because another program is using its port. Close other copies of Vibling and try again.'); app.quit(); return; }
     createWindow();
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });

@@ -20,7 +20,7 @@
     "appId": "app.vibling.desktop",
     "productName": "Vibling",
     "copyright": "Vibling",
-    "files": ["main.js", "preload.js", "web/**/*"],
+    "files": ["main.js", "server.js", "preload.js", "web/**/*"],
     "directories": { "buildResources": "build", "output": "dist" },
     "win": {
       "target": [{ "target": "nsis", "arch": ["x64"] }],
