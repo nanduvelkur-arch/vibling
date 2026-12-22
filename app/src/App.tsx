@@ -3,10 +3,13 @@ import { AboutPage } from './pages/About';
 import { AdminPage } from './pages/Admin';
 import { CalendarPage } from './pages/CalendarPage';
 import { CashFlowPage } from './pages/CashFlow';
+import { ForumPage } from './pages/Forum';
 import { HelpPage } from './pages/Help';
 import { LEGAL_PAGES, LegalPage, type LegalId } from './pages/Legal';
 import { PaymentsPage } from './pages/Payments';
 import { useCalendarAutoSync } from './state/calendarLink';
+import { useOwner } from './state/owner';
+import { InstallHint } from './ui/InstallHint';
 import { StoreProvider, useReminderNotifications, useStore } from './state/store';
 import { UiProvider, useUi } from './state/ui';
 import { Toasts } from './ui/common';
@@ -14,25 +17,29 @@ import { I } from './ui/icons';
 import { ItemDrawer } from './ui/ItemDrawer';
 import { BreakdownDialog, CustomizeDrawer, ExportDialog } from './ui/Panels';
 
-type Route = 'payments' | 'calendar' | 'cashflow' | 'about' | 'help' | 'admin' | LegalId;
+type Route = 'payments' | 'calendar' | 'cashflow' | 'forum' | 'about' | 'help' | 'admin' | LegalId;
 const ROUTES: { id: Route; label: string; short: string; icon: ReactNode }[] = [
   { id: 'about', label: 'About', short: 'About', icon: <I.Info /> },
   { id: 'calendar', label: 'Calendar', short: 'Calendar', icon: <I.Calendar /> },
   { id: 'payments', label: 'Payments', short: 'Payments', icon: <I.List /> },
   { id: 'cashflow', label: 'Cash flow', short: 'Cash flow', icon: <I.Chart /> },
-  { id: 'admin', label: 'Admin', short: 'Admin', icon: <I.Shield /> },
+  { id: 'forum', label: 'Forum', short: 'Forum', icon: <I.Chat /> },
+  { id: 'admin', label: 'Settings', short: 'Settings', icon: <I.Gear /> },
 ];
+/** Only the site owner sees Admin; everyone else sees the same page as Settings (their own data and preferences). */
+const navLabel = (r: (typeof ROUTES)[number], owner: boolean) => (r.id === 'admin' && owner ? { ...r, label: 'Admin', short: 'Admin', icon: <I.Shield /> } : r);
 /** Pages reached from the top bar's buttons rather than its tabs. */
 const OTHER_PAGES: Route[] = ['help'];
 /** The desktop app doesn't need a Download button. */
 const IN_DESKTOP_APP = /Electron/.test(navigator.userAgent);
-const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', cashflow: 'Cash flow', about: 'About', help: 'Help', admin: 'Admin', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Download' };
+const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', cashflow: 'Cash flow', forum: 'Forum', about: 'About', help: 'Help', admin: 'Settings', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Download' };
 const isLegal = (r: string): r is LegalId => LEGAL_PAGES.some(l => l.id === r);
 
 /** Hash routing (#/calendar) so the app works from any static host, GitHub Pages included. */
 function useRoute(): Route {
   const read = (): Route => {
-    const h = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0] as Route;
+    const raw = location.hash.replace(/^#\/?/, '').split(/[?/]/)[0];
+    const h = (raw === 'settings' ? 'admin' : raw) as Route;
     return ROUTES.some(r => r.id === h) || OTHER_PAGES.includes(h) || isLegal(h) ? h : 'payments';
   };
   const [route, setRoute] = useState<Route>(read);
@@ -55,7 +62,7 @@ function useShortcuts() {
       if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable || overlay.kind !== 'none') return;
       const k = e.key.toLowerCase();
       if (Date.now() - g < 1200) {
-        const to = ({ p: 'payments', c: 'calendar', f: 'cashflow', h: 'help', a: 'admin', b: 'about', d: 'get' } as Record<string, Route>)[k];
+        const to = ({ p: 'payments', c: 'calendar', f: 'cashflow', h: 'help', a: 'admin', s: 'admin', b: 'about', d: 'get', o: 'forum' } as Record<string, Route>)[k];
         g = 0;
         if (to) { e.preventDefault(); location.hash = `#/${to}`; }
         return;
@@ -89,6 +96,8 @@ function Shell() {
   useShortcuts();
   useReminderNotifications();
   useCalendarAutoSync(data.items, today, data.prefs.reminderHour);
+  const { owner } = useOwner();
+  useEffect(() => { if (route === 'admin') document.title = `${owner ? 'Admin' : 'Settings'} · Vibling`; }, [route, owner]);
   const ws = data.workspace;
   const editing = overlay.kind === 'item' ? (overlay.id ? data.items.find(i => i.id === overlay.id) ?? null : null) : null;
   return (
@@ -98,7 +107,7 @@ function Shell() {
         <div className="topbar-in">
           <a className="brand" href="#/payments" aria-label="Vibling home"><span className="brand-mark"><I.Logo /></span>Vibling</a>
           <nav className="nav" aria-label="Main">
-            {ROUTES.map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}</a>)}
+            {ROUTES.map(r => navLabel(r, owner)).map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}</a>)}
           </nav>
           <div className="top-right">
             {!IN_DESKTOP_APP && <a className={`btn btn-download${route === 'get' ? ' on' : ''}`} href="#/get" title="Download Vibling for Mac, Windows, iPhone, iPad or Android"><I.Download /><span className="lbl">Download</span></a>}
@@ -113,9 +122,11 @@ function Shell() {
         </div>
       </header>
       <main id="main" className="main" tabIndex={-1}>
+        {route !== 'get' && <InstallHint />}
         {route === 'payments' && <PaymentsPage />}
         {route === 'calendar' && <CalendarPage />}
         {route === 'cashflow' && <CashFlowPage />}
+        {route === 'forum' && <ForumPage />}
         {route === 'about' && <AboutPage />}
         {route === 'help' && <HelpPage />}
         {route === 'admin' && <AdminPage />}
@@ -123,7 +134,7 @@ function Shell() {
         <SiteFooter />
       </main>
       <nav className="tabbar" aria-label="Main">
-        {ROUTES.map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.short}</a>)}
+        {ROUTES.map(r => navLabel(r, owner)).map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.short}</a>)}
       </nav>
 
       {overlay.kind === 'item' && (overlay.id === null || editing) && <ItemDrawer key={overlay.id ?? 'new'} item={editing} initialType={overlay.type} onClose={close} />}
@@ -141,6 +152,7 @@ function SiteFooter() {
     <footer className="sitefoot">
       <nav aria-label="Policies and more">
         <a href="#/help">Help</a>
+        <a href="#/forum">Forum</a>
         {LEGAL_PAGES.map(l => <a key={l.id} href={`#/${l.id}`}>{l.label}</a>)}
         <a href="classic/">Classic Vibling</a>
       </nav>

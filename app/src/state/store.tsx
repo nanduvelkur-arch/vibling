@@ -3,6 +3,7 @@ import { addDays, compare, isPlainDate, todayLocal } from '../domain/dates';
 import { monthlyEquivalent, nextDue } from '../domain/recurrence';
 import { LEGACY_KEY, fromLegacy } from '../domain/legacy';
 import { sampleItems } from '../domain/sample';
+import { notify } from './device';
 import type { Money } from '../domain/cashflow';
 import { normalizeMoney } from '../domain/cashflow';
 import type { AppData, PaymentItem, PlainDate, Preferences, Workspace } from '../domain/types';
@@ -219,7 +220,7 @@ export function useReminderNotifications() {
           const id = `${item.id}:${key}:${off}`;
           if (addDays(key, -off) !== today || data.notified.includes(id)) continue;
           const when = off === 0 ? 'today' : off === 1 ? 'tomorrow' : `in ${off} days`;
-          new Notification(isTrial ? `Cancel ${item.title} ${when}` : `${item.title} is due ${when}`, {
+          void notify(isTrial ? `Cancel ${item.title} ${when}` : `${item.title} is due ${when}`, {
             body: isTrial ? 'Last day to cancel before the free trial turns into a paid plan.' : 'Open Vibling to see the details.',
             tag: id,
           });

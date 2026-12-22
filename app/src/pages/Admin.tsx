@@ -8,11 +8,14 @@ import { STORAGE_KEY, useStore } from '../state/store';
 import { Dialog, download, Seg, Switch } from '../ui/common';
 import { I } from '../ui/icons';
 import { NotificationSwitch } from '../ui/Panels';
+import { signIn, signOut, useOwner } from '../state/owner';
+import { AppOnDevice } from '../ui/InstallHint';
 
 interface Pending { name: string; items: PaymentItem[]; skipped: number }
 
 export function AdminPage() {
   const { data, today, dispatch, act, toast, storageOk } = useStore();
+  const { owner } = useOwner();
   const [pending, setPending] = useState<Pending | null>(null);
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -41,9 +44,11 @@ export function AdminPage() {
   return (
     <>
       <div className="page-head">
-        <div><h1>Admin</h1><p className="sub">Workspace, data and privacy. Everything here applies to this browser only.</p></div>
+        <div><h1>{owner ? 'Admin' : 'Settings'}</h1><p className="sub">{owner ? 'Your site, and your own workspace, data and privacy on this device.' : 'Your workspace, data and privacy. Everything here applies to this device only.'}</p></div>
       </div>
       <div className="admin-grid">
+        {owner && <OwnerCard />}
+        <AppOnDevice />
         <section className="card">
           <div className="card-head"><h2>Workspace</h2></div>
           <div className="card-body">
@@ -111,20 +116,19 @@ export function AdminPage() {
           </div>
         </section>
 
-        <section className="card">
-          <div className="card-head"><h2>Classic Vibling</h2></div>
+        {legacy.length > 0 && <section className="card">
+          <div className="card-head"><h2>Earlier version</h2></div>
           <div className="card-body" style={{ display: 'grid', gap: 12 }}>
-            <p className="muted" style={{ margin: 0 }}>The earlier version of Vibling is still available. The forum and the site owner’s settings are there.</p>
+            <p className="muted" style={{ margin: 0 }}>This browser still has {legacy.length} item{legacy.length === 1 ? '' : 's'} from the earlier version of Vibling.</p>
             <div className="acts">
-              <button type="button" className="btn" disabled={!legacy.length} onClick={() => setPending({ items: legacy, skipped: 0, name: 'From classic Vibling in this browser' })}>
-                <I.Upload />{legacy.length ? `Bring over ${legacy.length} item${legacy.length === 1 ? '' : 's'}` : 'Nothing to bring over'}
+              <button type="button" className="btn" onClick={() => setPending({ items: legacy, skipped: 0, name: 'From the earlier version in this browser' })}>
+                <I.Upload />Bring over {legacy.length} item{legacy.length === 1 ? '' : 's'}
               </button>
-              <a className="btn" href="classic/">Open classic Vibling</a>
-              <a className="btn" href="classic/#admin">Site owner settings</a>
             </div>
           </div>
-        </section>
+        </section>}
       </div>
+      {!owner && <OwnerSignIn />}
 
       {pending && (
         <Dialog title={`Import ${pending.items.length} item${pending.items.length === 1 ? '' : 's'}`} subtitle={pending.name} onClose={() => setPending(null)}
@@ -149,5 +153,57 @@ export function AdminPage() {
         </Dialog>
       )}
     </>
+  );
+}
+
+/** The site owner's tools. Only shown after signing in with the owner passcode on this device. */
+function OwnerCard() {
+  const { token } = useOwner();
+  const { toast } = useStore();
+  return (
+    <section className="card owner-card">
+      <div className="card-head"><h2>Site owner</h2><I.Shield width={16} height={16} className="muted" /></div>
+      <div className="card-body" style={{ display: 'grid', gap: 12 }}>
+        <p style={{ margin: 0 }}>You’re signed in as the owner on this device. Nobody else sees this page as Admin.</p>
+        <dl className="kv">
+          <dt>Forum</dt><dd>{token ? 'You can pin, mark answered and delete any post' : 'Moderation needs the site’s database (see the README), then sign in again'}</dd>
+        </dl>
+        <div className="acts">
+          <a className="btn" href="#/forum"><I.Chat />Open the forum</a>
+          <a className="btn" href="classic/#admin"><I.Edit />Edit site text and settings</a>
+          <button type="button" className="btn btn-ghost" onClick={() => { signOut(); toast('Signed out as owner'); }}>Sign out</button>
+        </div>
+        <p className="hint">Site text, your business details for the policy pages, and the owner passcode are edited in the site settings and published to GitHub.</p>
+      </div>
+    </section>
+  );
+}
+
+function OwnerSignIn() {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const { toast } = useStore();
+  if (!open) return <p className="owner-link"><button type="button" className="linklike" onClick={() => setOpen(true)}>Site owner sign-in</button></p>;
+  return (
+    <form className="card owner-signin" onSubmit={async e => {
+      e.preventDefault(); setBusy(true); setError('');
+      const r = await signIn(code);
+      setBusy(false);
+      if (!r.ok) { setError(r.reason === 'slow' ? 'Too many tries. Wait 15 minutes.' : r.reason === 'no-owner' ? 'This site has no owner passcode set.' : 'That passcode isn’t right.'); return; }
+      setCode(''); toast(r.server ? 'Signed in as the site owner' : 'Signed in as the owner on this device');
+    }}>
+      <div className="card-body" style={{ display: 'grid', gap: 10 }}>
+        <h2>Site owner sign-in</h2>
+        <p className="muted" style={{ margin: 0 }}>Only the owner of this website has the passcode.</p>
+        <div className="owner-row">
+          <input className="input" type="password" autoComplete="current-password" aria-label="Owner passcode" placeholder="Owner passcode" value={code} onChange={e => setCode(e.target.value)} autoFocus />
+          <button type="submit" className="btn btn-primary" disabled={busy || code.trim().length < 6}>{busy ? 'Checking…' : 'Sign in'}</button>
+          <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+      </div>
+    </form>
   );
 }

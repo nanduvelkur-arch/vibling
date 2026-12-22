@@ -24,7 +24,8 @@ export function HelpPage() {
   return (
     <>
       <div className="page-head">
-        <div><h1>Help</h1><p className="sub">How deadlines, recurring math and reminders work.</p></div>
+        <div><h1>Help</h1><p className="sub">How deadlines, recurring math and reminders work. Can’t find an answer? <a href="#/forum">Ask in the forum</a>.</p></div>
+        <div className="page-actions"><a className="btn" href="#/forum"><I.Chat />Ask in the forum</a></div>
       </div>
       <div className="help-grid">
         <nav className="toc" aria-label="On this page">
@@ -45,7 +46,7 @@ export function HelpPage() {
           </ol>
           <div className="acts">
             <button type="button" className="btn btn-primary" onClick={() => open({ kind: 'item', id: null, type: 'trial' })}><I.Plus />Add a free trial</button>
-            <button type="button" className="btn" onClick={() => { dispatch({ type: 'loadSample', today }); location.hash = '#/payments'; }}><I.Sparkle />Try with sample data</button>
+            <button type="button" className="btn" onClick={() => { dispatch({ type: 'loadSample', today }); location.hash = '#/payments'; }}><I.List />Try with sample data</button>
           </div>
 
           <h2 id="h-trials">Trial deadlines</h2>

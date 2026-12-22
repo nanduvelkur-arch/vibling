@@ -3,7 +3,7 @@
    This worker replaced the classic site's worker at the same address: on first run it removes the classic
    app's old cache and reloads open tabs so nobody keeps seeing the old page. The classic site, now at
    /classic/, has its own worker and is left to the network here. */
-const CACHE = 'vibling-next-v2';
+const CACHE = 'vibling-next-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 const OLD = k => /^vibling-v\d+$/.test(k) || (/^vibling-next-/.test(k) && k !== CACHE);
 

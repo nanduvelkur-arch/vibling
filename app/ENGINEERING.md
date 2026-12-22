@@ -30,7 +30,7 @@ src/
     store.tsx        Reducer + persistence + undo + cross-tab sync + notifications
     ui.tsx           Shared view state (selected day, filters, open panel)
   ui/                Reusable components: drawer/dialog, calendar, item form, panels
-  pages/             My Payments, Calendar, About, Help, Admin
+  pages/             My Payments, Calendar, Cash flow, Forum, About, Help, Admin (Settings for visitors)
   styles.css         Design tokens + components, light/dark/density via CSS variables
 ```
 
@@ -94,6 +94,19 @@ at `site/classic/`. GitHub Pages, Vercel and the desktop app all use that script
   /api/cal?id=` with `Authorization: Bearer <key>`. It stores `{ sha256(key), ics, at }` in Upstash Redis over REST,
   checks the upload looks like a calendar file (size, line shapes, event count) and answers 503 until the database is
   connected. `sw.js` leaves `/cal/` and `/api/` to the network.
+
+- **Forum and owner.** `api/forum.js` (posts, replies, pin, answered, delete) and `api/owner.js` (passcode → 30-day
+  HMAC token in `X-Owner-Token`) share helpers in `api/_lib.js` and the same Upstash store. Keys: `f:ids` (zset by last
+  activity), `f:p:<id>`, `f:r:<id>` (list), `f:pinned`. Authors get a random key (only its hash is stored) to delete their
+  own posts. Rate limits per IP and per day; honeypot field `website`. Tests: `scripts/test-forum.cjs` with
+  `scripts/fake-redis.cjs`. Client: `state/owner.ts` (the owner hash in `site.json` is checked first, then a token is
+  fetched), `pages/Forum.tsx` (`#/forum`, `#/forum/<id>`). The Admin tab reads "Settings" unless the owner is signed in.
+- **iPhone and iPad.** `state/device.ts`: standalone detection (`data-standalone` on `<html>`), `storage.persist()`,
+  notifications through `registration.showNotification` (required in iOS Home Screen apps), and a copy/paste
+  transfer (`VIBLING-LIST-1:` + base64 JSON), because Home Screen apps don't share storage with Safari.
+  `ui/InstallHint.tsx` shows the Add to Home Screen tip in Safari. Inputs are 16px on touch screens so iOS doesn't zoom.
+- **Look.** Solid surfaces, 1px borders, small radii, no gradients or backdrop blur (the "Plain look" block at the end
+  of `styles.css` overrides earlier component rules). The top bar and phone tab bar are full-width and respect safe areas.
 
 ## Not done yet
 - No accounts or sync between devices. Linked calendars update only while the app is open on the linking device.

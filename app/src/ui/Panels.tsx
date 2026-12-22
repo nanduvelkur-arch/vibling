@@ -8,6 +8,7 @@ import { useStore } from '../state/store';
 import { useUi } from '../state/ui';
 import { googleSubscribeUrl, outlookSubscribeUrl, feedUrl, startLink, stopLink, syncNow, useCalendarLink, webcalUrl, type CalendarLink } from '../state/calendarLink';
 import { Dialog, Drawer, download, Important, Seg, Switch, useFmt } from './common';
+import { isIOS, isStandalone } from '../state/device';
 import { I } from './icons';
 import { reminderLabel } from './ItemDrawer';
 
@@ -95,7 +96,7 @@ export function NotificationSwitch() {
   const on = data.prefs.browserNotifications && perm === 'granted';
   return (
     <Switch label="Browser notifications" checked={on}
-      hint={!supported ? 'This browser doesn’t support notifications.' : perm === 'denied' ? 'Blocked in your browser’s site settings.' : 'Shows reminders while Vibling is open in a tab. For reminders when it’s closed, add items to your calendar.'}
+      hint={!supported ? (isIOS() && !isStandalone() ? 'On iPhone and iPad, add Vibling to your Home Screen first, then turn this on in the app.' : 'This browser doesn’t support notifications.') : perm === 'denied' ? 'Blocked in your browser’s site settings.' : (isStandalone() ? 'Shows reminders when you open Vibling on their day. For reminders when it’s closed, link your calendar.' : 'Shows reminders while Vibling is open in a tab. For reminders when it’s closed, link your calendar.')}
       onChange={async v => {
         if (!supported) return;
         if (v && Notification.permission !== 'granted') {

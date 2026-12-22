@@ -270,7 +270,7 @@ export function ItemDrawer({ item, initialType = 'subscription', onClose }: { it
         <span className="hint">Reminders show here in Vibling and are included when you add items to your calendar, at {data.prefs.reminderHour % 12 || 12}:00 {data.prefs.reminderHour < 12 ? 'am' : 'pm'}.</span>
       </div>
 
-      {summary && <div className="summary" aria-live="polite"><I.Sparkle /><div>{summary}</div></div>}
+      {summary && <div className="summary" aria-live="polite"><I.Info /><div>{summary}</div></div>}
 
       <div className="section-title">Optional</div>
       <label className="field"><span>Link to manage or cancel</span>

@@ -45,6 +45,10 @@ The site is also on Vercel (https://vibling.vercel.app/), which redeploys on eve
 Every change you make in Admin (About page, My payments look, plans and prices, common answers, announcement, settings) shows on your device
 right away. To make it live for everyone, repeat step 4.
 
+Then, on the main site, open **Settings**, press **Site owner sign-in** at the bottom and enter the same passcode.
+On that device **Settings** becomes **Admin** with your owner tools, and in the Forum you can pin, mark answered and delete
+any post, and your replies are labelled **Vibling**. Nobody else sees Admin. Sign in once on each device you use.
+
 ## 3. Windows and Mac downloads
 
 1. In the **Actions** tab, open **Build desktop apps**, press **Run workflow** and type a version (like `1.0.0`).
@@ -67,11 +71,16 @@ To try the desktop app on your own computer: install Node.js, then in `desktop/`
 
 ## 4. iPad and iPhone
 
-Open the website in Safari, tap **Share**, then **Add to Home Screen**. Vibling then opens full screen from its own icon,
-works offline, and can send notifications (iPadOS / iOS 16.4 or later). The app shows a one-time tip on iPad and iPhone explaining this.
+Open the website in **Safari**, tap **Share**, then **Add to Home Screen** (keep **Open as Web App** on), then **Add**.
+Vibling then opens full screen from its own icon, like any app: a plain top bar, the tab bar at the bottom, works offline,
+and can send notifications (iOS / iPadOS 16.4 or later; turn on **Browser notifications** in Customize inside the app).
+Safari shows a small tip about this until it's dismissed.
+
+The Home Screen app keeps its own storage, separate from Safari. To move a list made in Safari: **Settings → Copy my list**
+in Safari, then **Paste my list** in the app.
 
 A listing in the App Store is a separate step: it needs the Apple Developer Program (US$99 a year), a Mac with Xcode,
-and a wrapper such as Capacitor around the `web` folder, then App Review.
+and a wrapper such as Capacitor around the site, then App Review.
 
 ## 5. Link to Apple Calendar, Google Calendar and Outlook
 
@@ -99,15 +108,14 @@ more than 100 people can use it, so the calendar link above is the easier option
 
 ## 6. Forum
 
-The Forum shows posts from your repository's GitHub Issues that have the `forum` label. Anyone can read them in Vibling
-without signing in. To post, people press **New post**, choose Question, Problem or Idea, and finish on GitHub with a free
-account (this keeps spam out). The templates in `.github/ISSUE_TEMPLATE` add the label for them.
+The **Forum** tab lets anyone ask a question, report a problem or share an idea, and reply, with no account. Posts are
+public and stored in the same Upstash database as the calendar link (section 5): until that database is connected in
+Vercel, the forum says it isn't open yet.
 
-- **Answer a post:** open it on GitHub and comment. Your replies are marked **Vibling team** in the app.
-- **Mark it solved:** close the issue. It moves under **Solved**.
-- **Remove spam:** delete or lock the issue on GitHub. You can also turn on moderation under **Settings**, then **Moderation**.
-
-The **Common answers** under the posts are edited in Admin, under **Common answers**.
+- **Moderate:** sign in as the owner (section 2). Then you can pin a post, mark it answered, and delete any post or reply.
+- **Spam limits:** 6 posts or replies per 10 minutes from one address, 300 a day in total, at most 3 links per message,
+  and a hidden field that catches simple bots.
+- People can delete their own posts and replies from the device they wrote them on.
 
 ## 7. Payments (Stripe)
 

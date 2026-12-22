@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { buildIcs } from '../domain/ics';
+import { apiHost } from './api';
 import type { PaymentItem, PlainDate } from '../domain/types';
 
 /**
@@ -15,12 +16,6 @@ export interface CalendarLink { id: string; key: string; host: string; createdAt
 export type SyncState = { status: 'off' } | { status: 'syncing' | 'ok'; link: CalendarLink } | { status: 'error'; link: CalendarLink | null; message: string };
 
 const STORAGE = 'vibling.calendarLink.v1';
-/** Where the feed lives. The Vercel site serves it for every copy of the app (GitHub Pages, desktop, phones). */
-export const DEFAULT_FEED_HOST = 'https://vibling.vercel.app';
-
-function feedHost(): string {
-  return /(^|\.)vibling\.vercel\.app$/.test(location.hostname) ? location.origin : DEFAULT_FEED_HOST;
-}
 
 function randomToken(bytes: number): string {
   const a = crypto.getRandomValues(new Uint8Array(bytes));
@@ -77,7 +72,7 @@ async function upload(l: CalendarLink, ics: string): Promise<{ ok: true; at: str
 
 /** Turn linking on: claim a new private link with the current list. Nothing is saved unless the upload works. */
 export async function startLink(items: PaymentItem[], today: PlainDate, hour: number): Promise<boolean> {
-  const l: CalendarLink = { id: randomToken(16), key: randomToken(32), host: feedHost(), createdAt: new Date().toISOString() };
+  const l: CalendarLink = { id: randomToken(16), key: randomToken(32), host: apiHost(), createdAt: new Date().toISOString() };
   set({ status: 'syncing', link: l });
   const f = feedFor(items, today, hour);
   const r = await upload(l, f.ics);

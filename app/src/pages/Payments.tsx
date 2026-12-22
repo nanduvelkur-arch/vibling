@@ -10,6 +10,8 @@ import { useUi } from '../state/ui';
 import { Feed, MiniCalendar } from '../ui/Calendar';
 import { download, Menu, useFmt } from '../ui/common';
 import { I } from '../ui/icons';
+import { useMoveList } from '../ui/InstallHint';
+import { isIOS, isStandalone } from '../state/device';
 
 const TABS: { id: FilterTab; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'trial', label: 'Trials' }, { id: 'subscription', label: 'Subscriptions' }, { id: 'bill', label: 'Bills' }, { id: 'done', label: 'Done' },
@@ -167,6 +169,7 @@ function Row({ item, highlighted }: { item: PaymentItem; highlighted: boolean })
 }
 
 function List() {
+  const { paste } = useMoveList();
   const { data, today, dispatch } = useStore();
   const { tab, setTab, drill, setDrill, query, setQuery, selected, setSelected, hover, open } = useUi();
   const fmt = useFmt();
@@ -222,7 +225,8 @@ function List() {
           <p>Add your first free trial, subscription or bill. Vibling warns you before you’re charged.</p>
           <div className="acts">
             <button type="button" className="btn btn-primary" onClick={() => open({ kind: 'item', id: null, type: 'trial' })}><I.Plus />Add a free trial</button>
-            <button type="button" className="btn" onClick={() => dispatch({ type: 'loadSample', today })}><I.Sparkle />Show sample data</button>
+            {isIOS() && isStandalone() && <button type="button" className="btn" onClick={() => void paste()}><I.Upload />Paste my list from Safari</button>}
+            <button type="button" className="btn" onClick={() => dispatch({ type: 'loadSample', today })}><I.List />Show sample data</button>
           </div>
         </div>
       ) : (

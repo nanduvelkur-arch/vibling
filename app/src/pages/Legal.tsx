@@ -96,6 +96,7 @@ export function LegalPage({ id }: { id: LegalId }) {
         <p>These are saved in your browser’s storage on this device (or in the desktop app), and sent nowhere unless you link a calendar (below). Backups and calendar files are files you download yourself. You can delete items at any time, or clear everything in Admin.</p>
         <h2>Linked calendars</h2>
         <p>If you turn on <b>Link to my calendar</b>, a copy of your active trials, subscriptions and bills (names, amounts, dates, reminders, links and notes) is stored on our server so your calendar app (Apple Calendar, Google Calendar, Outlook) can fetch it from a private link. Anyone who has that link can see those events, so keep it private. Your Cash flow numbers are never sent. The copy is replaced each time your list changes, and deleted when you turn the link off, or about 13 months after it was last updated. Your calendar provider keeps its own copy under its privacy policy.</p>
+        <p><b>Forum.</b> What you post in the Forum (the title, text and the name you choose, if any) is public: anyone can read it. It is stored on our server, with a one-way code that lets you delete it later from the same device, and a count of recent posts from your network address to stop spam (kept for at most a day). Posts stay until you or the site owner delete them. Don’t post card numbers, passwords or other private details.</p>
         <h2>Cookies</h2>
         <p>Vibling doesn’t set cookies. It uses your browser’s local storage only to keep your list and settings.</p>
         <h2>Notifications</h2>
@@ -217,10 +218,14 @@ function GetApp({ repo }: { repo: string }) {
       id: 'ios', name: 'iPhone and iPad',
       steps: <ol className="dl-steps">
         <li>Open this website in <b>Safari</b>.</li>
-        <li>Tap the <b>Share</b> button (the square with an arrow).</li>
-        <li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+        <li>Tap the <b>Share</b> button <I.Share width={15} height={15} style={{ verticalAlign: -2 }} /> (at the bottom on iPhone, at the top on iPad). If you don’t see it, tap <b>⋯</b> first.</li>
+        <li>Scroll down, tap <b>Add to Home Screen</b>, keep <b>Open as Web App</b> on, then tap <b>Add</b>.</li>
+        <li>Open <b>Vibling</b> from your Home Screen. It runs full screen, like any app, and works offline.</li>
       </ol>,
-      note: <Important><p>Use <b>Safari</b>. Other browsers on iPhone and iPad may not show Add to Home Screen.</p></Important>,
+      note: <Important>
+        <p><b>Your list doesn’t move into the app by itself</b>: the Home Screen app keeps its own storage, separate from Safari. If you already added things in Safari, go to <b>Settings</b> there and tap <b>Copy my list</b>, then open the app and tap <b>Paste my list</b>.</p>
+        <p>For reminders, open the app from your Home Screen, then turn on <b>Browser notifications</b> in Customize (iOS and iPadOS 16.4 or later).</p>
+      </Important>,
     },
     {
       id: 'android', name: 'Android',
@@ -233,6 +238,8 @@ function GetApp({ repo }: { repo: string }) {
     },
   ];
   const mine = plats.find(p => p.id === os);
+  // In-page jumps without touching the address (the part after # is the page route).
+  const jump = (id: OS) => document.getElementById(`get-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const others = plats.filter(p => p !== mine);
   return (
     <div className="get">
@@ -242,12 +249,12 @@ function GetApp({ repo }: { repo: string }) {
           <h2>{mine.href ? `Vibling for ${mine.name}` : 'Add Vibling to your Home Screen'}</h2>
           {mine.href
             ? <a className="btn btn-primary btn-xl" href={mine.href}><I.Download />Download for {mine.id === 'mac' ? 'Mac' : 'Windows'}</a>
-            : <a className="btn btn-primary btn-xl" href={`#get-${mine.id}`}>See the 3 steps</a>}
+            : <button type="button" className="btn btn-primary btn-xl" onClick={() => jump(mine.id)}>See the steps</button>}
           {mine.file && <p className="muted small">{mine.file} · {mine.size} · free · latest version</p>}
         </> : <h2>Choose your device</h2>}
         <div className="get-others">
           {plats.filter(p => p.href && p !== mine).map(p => <a key={p.id} className="btn" href={p.href}><I.Download />Download for {p.id === 'mac' ? 'Mac' : 'Windows'}</a>)}
-          {plats.filter(p => !p.href && p !== mine).map(p => <a key={p.id} className="btn" href={`#get-${p.id}`}>{p.name}</a>)}
+          {plats.filter(p => !p.href && p !== mine).map(p => <button type="button" key={p.id} className="btn" onClick={() => jump(p.id)}>{p.name}</button>)}
         </div>
         <p className="muted small">Or keep using it right here in your browser: nothing to install.</p>
       </div></section>
