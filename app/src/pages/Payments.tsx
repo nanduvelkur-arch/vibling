@@ -12,6 +12,8 @@ import { useUi } from '../state/ui';
 import { Feed, MiniCalendar } from '../ui/Calendar';
 import { download, Menu, useFmt } from '../ui/common';
 import { I } from '../ui/icons';
+import { Monogram } from '../ui/Monogram';
+import { Amount } from '../ui/Amount';
 import { useMoveList } from '../ui/InstallHint';
 import { isIOS, isStandalone } from '../state/device';
 
@@ -22,7 +24,7 @@ const TABS: { id: FilterTab; label: string }[] = [
 function Money({ t, currency }: { t: CurrencyTotal; currency: string }) {
   return (
     <>
-      <div className="kpi-value">{formatMoney(t.primary, currency)}</div>
+      <div className="kpi-value"><Amount cents={t.primary} currency={currency} /></div>
       {t.others.length > 0 && <div className="kpi-other tnum">+ {t.others.map(([c, v]) => formatMoney(v, c)).join(' + ')}</div>}
     </>
   );
@@ -130,18 +132,27 @@ function Row({ item, highlighted }: { item: PaymentItem; highlighted: boolean })
   const runningTrial = item.type === 'trial' && phase !== 'converted' && !done;
   const whenLabel = done ? (item.status === 'cancelled' ? 'Cancelled' : 'Paid') : runningTrial ? 'Cancel by' : phase === 'overdue' ? 'Was due' : 'Next charge';
   const eq = monthlyEquivalent(item.amount, item.cadence);
+  // Under 48 hours to act (cancel-by for trials, the charge for everything else): a warm badge with a pulsing dot.
+  const left = key && !done && phase !== 'converted' && phase !== 'overdue' ? diffDays(today, key) : null;
+  const urgent = left !== null && left <= 1;
+  const urgentLabel = !urgent ? '' : runningTrial ? (left! <= 0 ? 'Cancel today' : 'Cancel by tomorrow') : left! <= 0 ? 'Due today' : 'Due tomorrow';
+  const cancel = () => act({ type: 'cancel', id: item.id, today }, `Cancelled ${item.title}`);
+  const canMarkPaid = !done && (!item.autoRenew || item.cadence.unit === 'once');
   return (
     <li className={`item${done ? ' is-done' : ''}${highlighted ? ' hl' : ''}`} onClick={() => open({ kind: 'item', id: item.id })}
       onMouseEnter={() => setHoverItem(item.id)} onMouseLeave={() => setHoverItem(null)}>
-      <div className={`item-ico ${done ? 'done' : item.type}`} aria-hidden="true">{item.title.trim().charAt(0).toUpperCase()}</div>
+      <Monogram name={item.title} muted={done} />
       <div className="item-main">
         <div className="item-title">
           <button type="button" className="t" style={{ all: 'unset', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis' }} onClick={e => { e.stopPropagation(); open({ kind: 'item', id: item.id }); }}>{item.title}</button>
-          {phase !== 'upcoming' && <span className={`badge ${phase}`}>{PHASE_ICON[phase]}{PHASE_LABEL[phase]}</span>}
+          {urgent ? <span className="badge urgent"><i className="pulse" aria-hidden="true" />{urgentLabel}</span>
+            : item.status === 'cancelled' && item.savedMonthlyAmount > 0 ? <span className="badge saved"><I.Check />Saved</span>
+            : phase !== 'upcoming' && <span className={`badge ${phase}`}>{PHASE_ICON[phase]}{PHASE_LABEL[phase]}</span>}
           {item.sample && <span className="badge sample">Sample</span>}
         </div>
         <div className="item-meta">
-          {[item.type === 'trial' ? 'Free trial' : item.type === 'bill' ? 'Bill' : 'Subscription', item.category, cadenceLabel(item.cadence)].filter(Boolean).join(' · ')}
+          <span className={`type-pill ${item.type}`}>{item.type === 'trial' ? 'Trial' : item.type === 'bill' ? 'Bill' : 'Subscription'}</span>
+          {[item.category, cadenceLabel(item.cadence)].filter(Boolean).join(' · ')}
           {key && <span className="when-inline"> · {whenLabel.toLowerCase()} {fmt.date(key)}</span>}
         </div>
       </div>
@@ -149,11 +160,16 @@ function Row({ item, highlighted }: { item: PaymentItem; highlighted: boolean })
         {key ? <><div className="d tnum">{whenLabel} {fmt.date(key, { weekday: !done })}</div><div className="r">{fmt.rel(key)}</div></> : <span className="muted">—</span>}
       </div>
       <div className="item-amt">
-        {formatMoney(item.amount, item.currency)}<small>{cadenceSuffix(item.cadence)}</small>
-        {item.status === 'cancelled' && item.savedMonthlyAmount > 0 ? <span className="eq" style={{ color: 'var(--done)' }}>saves {formatMoney(item.savedMonthlyAmount, item.currency)}/mo</span>
+        <Amount cents={item.amount} currency={item.currency} /><small>{cadenceSuffix(item.cadence)}</small>
+        {item.status === 'cancelled' && item.savedMonthlyAmount > 0 ? <span className="eq pos">+{formatMoney(item.savedMonthlyAmount, item.currency)}/mo saved</span>
           : eq && (item.cadence.unit !== 'month' || item.cadence.every !== 1) ? <span className="eq">≈ {formatMoney(eq, item.currency)}/mo</span> : null}
       </div>
       <div className="item-actions">
+        <div className="quick" onClick={e => e.stopPropagation()}>
+          {canMarkPaid && <button type="button" className="qbtn" onClick={() => act({ type: 'markPaid', id: item.id, today }, `Marked ${item.title} paid`)}><I.Check />Mark paid</button>}
+          {!done && <button type="button" className="qbtn save" onClick={cancel}><I.Ban />{runningTrial ? 'Cancel trial' : 'Cancel & save'}</button>}
+          <button type="button" className="qbtn icon" aria-label={`Edit ${item.title}`} title="Edit" onClick={() => open({ kind: 'item', id: item.id })}><I.Edit /></button>
+        </div>
         <Menu label={`Actions for ${item.title}`}>{close => <>
           <button role="menuitem" onClick={() => { close(); open({ kind: 'item', id: item.id }); }}><I.Edit />Edit</button>
           {!done && (!item.autoRenew || item.cadence.unit === 'once') && <button role="menuitem" onClick={() => { close(); act({ type: 'markPaid', id: item.id, today }, `Marked ${item.title} paid`); }}><I.Check />Mark paid</button>}
@@ -236,9 +252,9 @@ function List() {
 
 /* ---------- first run: a faded preview of what the page becomes, and one-tap popular services ---------- */
 const GHOST = [
-  { l: 'N', t: 'Streaming trial', m: 'Free trial · Streaming · cancel by Fri', a: '$17.99', b: 'trial' },
-  { l: 'S', t: 'Music', m: 'Subscription · Music · monthly', a: '$11.99', b: 'subscription' },
-  { l: 'P', t: 'Phone bill', m: 'Bill · Utilities · monthly', a: '$45.00', b: 'bill' },
+  { n: 'Netflix', t: 'Streaming trial', m: 'Free trial · Streaming · cancel by Fri', a: '$17.99' },
+  { n: 'Spotify', t: 'Music', m: 'Subscription · Music · monthly', a: '$11.99' },
+  { n: 'Phone', t: 'Phone bill', m: 'Bill · Utilities · monthly', a: '$45.00' },
 ];
 function FirstRun({ onSample, onPaste }: { onSample: () => void; onPaste?: () => void }) {
   const { open } = useUi();
@@ -247,7 +263,7 @@ function FirstRun({ onSample, onPaste }: { onSample: () => void; onPaste?: () =>
       <div className="ghost" aria-hidden="true">
         {GHOST.map(g => (
           <div className="ghost-row" key={g.t}>
-            <span className={`item-ico ${g.b}`}>{g.l}</span>
+            <Monogram name={g.n} size={34} />
             <span className="ghost-main"><b>{g.t}</b><small>{g.m}</small></span>
             <span className="ghost-amt tnum">{g.a}</span>
           </div>
@@ -259,7 +275,7 @@ function FirstRun({ onSample, onPaste }: { onSample: () => void; onPaste?: () =>
         <div className="quick-add" role="group" aria-label="Add a popular service">
           {POPULAR.map(s => (
             <button type="button" key={s.name} className="qa-chip" onClick={() => open({ kind: 'item', id: null, type: 'subscription', prefill: s })}>
-              <span className="qa-letter" aria-hidden="true">{s.name.charAt(0)}</span>{s.name}<span className="qa-price tnum">${s.amount}</span>
+              <Monogram name={s.name} size={24} />{s.name}<span className="qa-price tnum">${s.amount}</span>
             </button>
           ))}
         </div>

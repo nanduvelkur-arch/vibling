@@ -10,6 +10,7 @@ import { newId } from '../domain/validate';
 import { useStore } from '../state/store';
 import { Drawer, Seg, Switch, useFmt } from './common';
 import { I } from './icons';
+import { Monogram } from './Monogram';
 
 const CATEGORIES = ['Streaming', 'Music', 'Software', 'Design', 'Education', 'News', 'Gaming', 'Health', 'Utilities', 'Phone & internet', 'Insurance', 'Rent', 'Loans', 'Shopping', 'Other'];
 const REMINDER_CHOICES = [7, 3, 2, 1, 0];
@@ -192,7 +193,10 @@ export function ItemDrawer({ item, initialType = 'subscription', prefill, startA
 
       <label className="field">
         <span>Name</span>
-        <input id="f-title" data-autofocus className="input" value={f.title} maxLength={80} aria-invalid={!!err('title')} onChange={e => set('title', e.target.value)} />
+        <div className="name-row">
+          <Monogram name={f.title.trim() || '?'} size={38} className={f.title.trim() ? '' : 'empty'} />
+          <input id="f-title" data-autofocus className="input" value={f.title} maxLength={80} placeholder="Netflix, Spotify, Rent…" aria-invalid={!!err('title')} onChange={e => set('title', e.target.value)} />
+        </div>
         {err('title') && <span className="error">{err('title')}</span>}
       </label>
 

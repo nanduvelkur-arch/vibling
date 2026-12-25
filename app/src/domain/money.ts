@@ -17,6 +17,9 @@ function nf(currency: string, compact = false): Intl.NumberFormat {
   return f;
 }
 
+/** The shared currency formatter (also used to split amounts into sign, whole and cents). */
+export const moneyFormat = (currency: string) => nf(currency);
+
 /** Digits after the decimal point for a currency: 2 for USD, 0 for JPY. */
 export function minorDigits(currency: string): number {
   return nf(currency).resolvedOptions().maximumFractionDigits ?? 2;

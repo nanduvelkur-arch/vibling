@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AboutPage } from './pages/About';
 import { AdminPage } from './pages/Admin';
 import { CalendarPage } from './pages/CalendarPage';
@@ -19,7 +19,7 @@ import { FeedbackDialog } from './ui/Feedback';
 import { ReceivePage } from './ui/Transfer';
 import { StoreProvider, useReminderNotifications, useStore } from './state/store';
 import { UiProvider, useUi } from './state/ui';
-import { Menu, Toasts } from './ui/common';
+import { Dialog, Menu, Toasts } from './ui/common';
 import { I } from './ui/icons';
 import { ItemDrawer } from './ui/ItemDrawer';
 import { BreakdownDialog, CustomizeDrawer, ExportDialog } from './ui/Panels';
@@ -59,27 +59,54 @@ function useRoute(): Route {
   return route;
 }
 
-/** Global keys: N = add, G then P/C/F/H/A/B = go to a page. Ignored while typing or when a panel is open. */
-function useShortcuts() {
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+export const MOD = IS_MAC ? '⌘' : 'Ctrl';
+
+/**
+ * Global keys. N or ⌘K / Ctrl+K: add. 1 / 2 / 3: Payments, Calendar, Cash flow. G then a letter: any page.
+ * ?: list of shortcuts. Ignored while typing (except ⌘K) or while a panel is open.
+ */
+function useShortcuts(showKeys: () => void) {
   const { overlay, open } = useUi();
   useEffect(() => {
     let g = 0;
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable || overlay.kind !== 'none') return;
       const k = e.key.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && k === 'k') {
+        if (overlay.kind === 'none') { e.preventDefault(); open({ kind: 'item', id: null }); }
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable || overlay.kind !== 'none') return;
+      if (document.querySelector('[role="dialog"]')) return;
       if (Date.now() - g < 1200) {
         const to = ({ p: 'payments', c: 'calendar', f: 'cashflow', h: 'help', a: 'admin', s: 'admin', b: 'about', d: 'get', o: 'forum' } as Record<string, Route>)[k];
         g = 0;
         if (to) { e.preventDefault(); location.hash = `#/${to}`; }
         return;
       }
+      const num = ({ '1': 'payments', '2': 'calendar', '3': 'cashflow' } as Record<string, Route>)[e.key];
+      if (num) { e.preventDefault(); location.hash = `#/${num}`; return; }
+      if (e.key === '?') { e.preventDefault(); showKeys(); return; }
       if (k === 'g') { g = Date.now(); return; }
       if (k === 'n') { e.preventDefault(); open({ kind: 'item', id: null }); }
     };
     addEventListener('keydown', on);
     return () => removeEventListener('keydown', on);
-  }, [overlay.kind, open]);
+  }, [overlay.kind, open, showKeys]);
+}
+
+const SHORTCUTS: [string[], string][] = [
+  [['N'], 'Add a trial, subscription or bill'], [[MOD, 'K'], 'Add, from anywhere (even while typing)'],
+  [['1'], 'My payments'], [['2'], 'Calendar'], [['3'], 'Cash flow'],
+  [['G', 'S'], 'Settings'], [['G', 'H'], 'Help'], [['/'], 'Search my payments'], [['?'], 'This list'], [['Esc'], 'Close a panel'],
+];
+function KeysDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog title="Keyboard shortcuts" onClose={onClose} footer={<><span className="grow" /><button type="button" className="btn btn-primary" data-autofocus onClick={onClose}>Done</button></>}>
+      <dl className="keys">{SHORTCUTS.map(([ks, what]) => <div key={what}><dt>{ks.map((k, i) => <span key={i}>{i > 0 && (k === 'K' ? '' : <i> then </i>)}<kbd className="kbd">{k}</kbd></span>)}</dt><dd>{what}</dd></div>)}</dl>
+    </Dialog>
+  );
 }
 
 function ThemeButton() {
@@ -100,7 +127,9 @@ function Shell() {
   const route = useRoute();
   const { data, today } = useStore();
   const { overlay, open, close } = useUi();
-  useShortcuts();
+  const [keys, setKeys] = useState(false);
+  const showKeys = useCallback(() => setKeys(true), []);
+  useShortcuts(showKeys);
   useReminderNotifications();
   useCalendarAutoSync(data.items, today, data.prefs.reminderHour);
   const { owner } = useOwner();
@@ -115,7 +144,7 @@ function Shell() {
         <div className="topbar-in">
           <a className="brand" href="#/payments" aria-label="Vibling home"><span className="brand-mark"><I.Logo /></span>Vibling</a>
           <nav className="nav" aria-label="Main">
-            {ROUTES.map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}</a>)}
+            {ROUTES.map((r, i) => <a key={r.id} href={`#/${r.id}`} title={`${r.label} (${i + 1})`} aria-keyshortcuts={String(i + 1)} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}<span className="kbd nav-kbd" aria-hidden="true">{i + 1}</span></a>)}
           </nav>
           <div className="top-right">
             {!IN_DESKTOP_APP && !INSTALLED && <a className={`btn btn-download${route === 'get' ? ' on' : ''}`} href="#/get" title="Download Vibling for Mac, Windows, iPhone, iPad or Android"><I.Download /><span className="lbl">Download</span></a>}
@@ -124,6 +153,7 @@ function Shell() {
               <a role="menuitem" href="#/forum" onClick={close}><I.Chat />Community forum</a>
               <button role="menuitem" type="button" onClick={() => { close(); setFeedback(true); }}><I.Megaphone />Send feedback</button>
               <a role="menuitem" href="#/about" onClick={close}><I.Info />About Vibling</a>
+              <button role="menuitem" type="button" className="menu-keys" onClick={() => { close(); setKeys(true); }}><I.Keyboard />Keyboard shortcuts<span className="kbd">?</span></button>
               {!IN_DESKTOP_APP && !INSTALLED && <a role="menuitem" href="#/get" onClick={close}><I.Download />Get the apps</a>}
             </>}</Menu>
             <ThemeButton />
@@ -132,7 +162,7 @@ function Shell() {
               <span className="avatar" aria-hidden="true">{ws.displayName.trim().charAt(0).toUpperCase() || 'V'}</span>
               <span className="name">{ws.displayName || 'My workspace'}</span>
             </a>
-            <button type="button" className="btn btn-primary" title="Add a trial, subscription or bill (N)" onClick={() => open({ kind: 'item', id: null })}><I.Plus />Add <span className="kbd">N</span></button>
+            <button type="button" className="btn btn-primary btn-add" title={`Add a trial, subscription or bill (N or ${MOD}K)`} aria-keyshortcuts="N Meta+K Control+K" onClick={() => open({ kind: 'item', id: null })}><I.Plus />Add <span className="kbd">N</span></button>
           </div>
         </div>
       </header>
@@ -151,7 +181,10 @@ function Shell() {
         <SiteFooter onFeedback={() => setFeedback(true)} />
       </main>
       <nav className="tabbar" aria-label="Main">
-        {TABS.map(r => navLabel(r, owner)).map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.short}</a>)}
+        {TABS.map(r => navLabel(r, owner)).map((r, i) => <Fragment key={r.id}>
+          {i === 2 && <button type="button" className="tab-add" aria-label="Add a trial, subscription or bill" onClick={() => open({ kind: 'item', id: null })}><span><I.Plus /></span></button>}
+          <a href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.short}</a>
+        </Fragment>)}
       </nav>
 
       {overlay.kind === 'item' && (overlay.id === null || editing) && <ItemDrawer key={overlay.id ?? 'new'} item={editing} initialType={overlay.type} prefill={overlay.prefill} startAsLoan={overlay.mode === 'loan'} onClose={close} />}
@@ -161,6 +194,7 @@ function Shell() {
       <Toasts />
       <Celebration />
       {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
+      {keys && <KeysDialog onClose={() => setKeys(false)} />}
     </div>
   );
 }

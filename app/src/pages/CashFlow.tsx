@@ -6,6 +6,7 @@ import {
 } from '../domain/cashflow';
 import { useStore } from '../state/store';
 import { Dialog } from '../ui/common';
+import { Amount } from '../ui/Amount';
 
 /* ---------- formatting ---------- */
 function useMoneyFmt() {
@@ -90,11 +91,12 @@ export function CashFlowPage() {
   const fast = useMemo(() => (extra > 0 ? simulate(money.loans, extra) : base), [money.loans, extra, base]);
 
   const nIn = FT.items.filter(x => x.dir === 'in').length;
-  const tiles: [string, string, string, boolean?][] = [
-    ['Money in', inc ? f.m(inc) : 'Not set', inc ? (nIn ? (money.income ? `pay + ${nIn} more` : `from ${nIn} entr${nIn > 1 ? 'ies' : 'y'}`) + ' a month' : 'each month') : 'Enter it above'],
-    ['Regular money out', f.m(committed), inc ? `${percentOf(committed, inc)}% of what comes in` : 'bills, subscriptions, loans, savings'],
-    ['Left over', inc ? f.m(left) : '—', inc ? (left < 0 ? 'You’re short each month' : 'food, fun, anything else') : 'needs your income', !!inc && left < 0],
-    ['You owe in total', f.m(owed), money.loans.length ? `${money.loans.length} ${money.loans.length > 1 ? 'loans and cards' : 'loan or card'}` : 'No loans added'],
+  const A = (n: number) => <Amount major={n} currency={f.cur} />;
+  const tiles: [string, ReactNode, string, boolean?][] = [
+    ['Money in', inc ? A(inc) : 'Not set', inc ? (nIn ? (money.income ? `pay + ${nIn} more` : `from ${nIn} entr${nIn > 1 ? 'ies' : 'y'}`) + ' a month' : 'each month') : 'Enter it above'],
+    ['Regular money out', A(committed), inc ? `${percentOf(committed, inc)}% of what comes in` : 'bills, subscriptions, loans, savings'],
+    ['Left over', inc ? A(left) : '—', inc ? (left < 0 ? 'You’re short each month' : 'food, fun, anything else') : 'needs your income', !!inc && left < 0],
+    ['You owe in total', A(owed), money.loans.length ? `${money.loans.length} ${money.loans.length > 1 ? 'loans and cards' : 'loan or card'}` : 'No loans added'],
   ];
 
   const parts = ([['subs', subs], ['bills', bills], ['loans', loanPay], ['save', saving], ['other', other]] as [Cat, number][]).filter(p => p[1] > 0.004);
