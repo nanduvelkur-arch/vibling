@@ -31,6 +31,7 @@ interface Form {
   preset: string; customEvery: string; customUnit: CadenceUnit;
   startDate: string; dueDate: string; trialEndsAt: string; cancelByDate: string; cancelByAuto: boolean;
   autoRenew: boolean; reminders: number[]; customReminder: string; url: string; notes: string;
+  shared: boolean; tax: boolean;
 }
 
 function presetOf(c: Cadence): string {
@@ -45,6 +46,7 @@ function toForm(item: PaymentItem | null, type: ItemType, today: PlainDate, curr
       startDate: item.startDate, dueDate: item.dueDate, trialEndsAt: item.trialEndsAt ?? item.dueDate,
       cancelByDate: item.cancelByDate ?? '', cancelByAuto: !item.cancelByDate || (item.trialEndsAt ? item.cancelByDate === addDays(item.trialEndsAt, -1) : true),
       autoRenew: item.autoRenew, reminders: [...item.reminderOffsets], customReminder: '', url: item.url ?? '', notes: item.notes,
+      shared: !!item.shared, tax: !!item.taxDeductible,
     };
   }
   // A new item starts blank: no guessed end or charge dates. Cancel-by fills in once the trial end is picked.
@@ -53,6 +55,7 @@ function toForm(item: PaymentItem | null, type: ItemType, today: PlainDate, curr
     preset: prefill?.yearly ? 'yearly' : 'monthly', customEvery: '2', customUnit: 'month',
     startDate: today, dueDate: prefill ? addMonths(today, prefill.yearly ? 12 : 1) : '', trialEndsAt: '', cancelByDate: '', cancelByAuto: true,
     autoRenew: type !== 'bill', reminders: [...defaults], customReminder: '', url: prefill?.url ?? '', notes: '',
+    shared: false, tax: false,
   };
 }
 
@@ -122,6 +125,9 @@ export function ItemDrawer({ item, initialType = 'subscription', prefill, startA
     else { delete next.trialEndsAt; delete next.cancelByDate; }
     if (f.url.trim()) next.url = f.url.trim(); else delete next.url;
     delete next.sample; // once edited, it's the user's own
+    if (f.shared) next.shared = true; else delete next.shared;
+    if (f.tax) next.taxDeductible = true; else delete next.taxDeductible;
+    if (next.splits && next.splits.reduce((a, x) => a + x.amount, 0) !== next.amount) delete next.splits; // the price changed: the old split no longer adds up
     // If the schedule changed, paid-through history no longer lines up with it.
     if (item && (item.dueDate !== next.dueDate || item.cadence.unit !== next.cadence.unit || item.cadence.every !== next.cadence.every)) delete next.paidThrough;
     return next;
@@ -313,6 +319,9 @@ export function ItemDrawer({ item, initialType = 'subscription', prefill, startA
       <label className="field"><span>Notes</span>
         <textarea className="textarea" value={f.notes} maxLength={1000} onChange={e => set('notes', e.target.value)} />
       </label>
+      {data.profile?.household === 'partner' && <Switch label={`Shared${data.profile.partnerName ? ` with ${data.profile.partnerName}` : ' with my partner'}`} checked={f.shared} onChange={v => set('shared', v)}
+        hint="Shows in Household view; hidden from My view." />}
+      <Switch label="Tax-deductible" checked={f.tax} onChange={v => set('tax', v)} hint="Work software, business tools… totals show in the Advisor." />
     </Drawer>
   );
 }

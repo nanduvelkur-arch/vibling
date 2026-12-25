@@ -3,23 +3,24 @@ import { addDays, addMonths, compare, endOfMonth, formatMonth, monthGrid, parse,
 import { formatMoney } from '../domain/money';
 import { eventsBetween } from '../domain/selectors';
 import type { CalendarEvent, EventKind, PlainDate } from '../domain/types';
-import { useStore } from '../state/store';
+import { useStore, useViewItems } from '../state/store';
 import { useUi } from '../state/ui';
 import { useFmt } from './common';
 import { I, KIND_LABEL, Legend, Marker } from './icons';
 
 /** Events grouped by date for a visible range. */
 export function useEventsByDay(from: PlainDate, to: PlainDate) {
-  const { data, today } = useStore();
+  const { today } = useStore();
+  const items = useViewItems();
   return useMemo(() => {
     const m = new Map<PlainDate, CalendarEvent[]>();
-    for (const e of eventsBetween(data.items, from, to, today)) {
+    for (const e of eventsBetween(items, from, to, today)) {
       const list = m.get(e.date) ?? [];
       list.push(e);
       m.set(e.date, list);
     }
     return m;
-  }, [data.items, from, to, today]);
+  }, [items, from, to, today]);
 }
 
 /** Screen-reader label for a day cell: "Tuesday, December 22: 2 events: Last day to cancel Streamly…". */

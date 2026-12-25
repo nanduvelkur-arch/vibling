@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CAT_NAME, FLOW_PER, FLOW_PER_NAME, LOAN_TYPES, dollarsIn, duration, flowTotals, isStuck, monthsFromNow, newMoneyId, niceMax,
-  parseAmount, pctText, percentOf, rateIn, readFlowAmount, regularPayments, shareText, simulate, yearAhead,
+  parseAmount, pctText, percentOf, rateIn, readFlowAmount, monthlyPicture, regularPayments, shareText, withWorthPoint, simulate, yearAhead,
   type Cat, type Flow, type FlowPer, type Goal, type Loan, type LoanType, type Money, type Payoff,
+  ASSET_KINDS, assetsTotal, debtsTotal, type Asset, type AssetKind,
 } from '../domain/cashflow';
+import { safeNumbers } from '../domain/advisor';
+import { budgetRows } from '../domain/rules';
+import { formatMoney } from '../domain/money';
+import { useUi } from '../state/ui';
+import { I } from '../ui/icons';
 import { useStore } from '../state/store';
-import { Dialog } from '../ui/common';
+import { Dialog, useFmt } from '../ui/common';
 import { Amount } from '../ui/Amount';
 
 /* ---------- formatting ---------- */
@@ -77,16 +83,11 @@ export function CashFlowPage() {
   const [flowEdit, setFlowEdit] = useState<Flow | 'new' | null>(null);
   const [loanEdit, setLoanEdit] = useState<Loan | 'new' | null>(null);
   const [goalEdit, setGoalEdit] = useState<Goal | 'new' | null>(null);
-  const save = (next: Money) => dispatch({ type: 'money', money: next });
+  const [assetEdit, setAssetEdit] = useState<Asset | 'new' | null>(null);
+  const save = (next: Money) => dispatch({ type: 'money', money: withWorthPoint(next, today) });
 
-  const regular = useMemo(() => regularPayments(data.items, f.cur), [data.items, f.cur]);
-  const subs = regular.filter(r => r.item.type === 'subscription').reduce((s, r) => s + r.monthly, 0);
-  const bills = regular.filter(r => r.item.type === 'bill').reduce((s, r) => s + r.monthly, 0);
-  const loanPay = money.loans.reduce((s, l) => s + (l.balance > 0 ? l.payment : 0), 0);
-  const saving = money.goals.reduce((s, g) => s + (g.saved < g.target ? g.monthly : 0), 0);
-  const FT = flowTotals(money);
-  const other = FT.outTot, committed = subs + bills + loanPay + saving + other, inc = FT.totalIn, left = inc - committed;
-  const owed = money.loans.reduce((s, l) => s + l.balance, 0);
+  const pic = useMemo(() => monthlyPicture(data.items, money, f.cur), [data.items, money, f.cur]);
+  const { subs, bills, loanPay, saving, FT, other, committed, inc, left, owed } = pic;
   const base = useMemo(() => simulate(money.loans, 0), [money.loans]);
   const fast = useMemo(() => (extra > 0 ? simulate(money.loans, extra) : base), [money.loans, extra, base]);
 
@@ -157,6 +158,7 @@ export function CashFlowPage() {
 
       <YearSection f={f} money={money} base={base} bind={bind} />
       <TopCosts f={f} bind={bind} />
+      <Budgets f={f} />
 
       <section className="card">
         <div className="card-head"><h2>Loans and debts</h2><button type="button" className="btn btn-primary btn-sm" onClick={() => setLoanEdit('new')}>+ Add a loan or card</button></div>
@@ -201,6 +203,9 @@ export function CashFlowPage() {
         </div>
       </section>
 
+      <SafeToSave f={f} money={money} onSave={(next, msg) => { save(next); if (msg) toast(msg); }} />
+      <NetWorth f={f} money={money} onEdit={setAssetEdit} bind={bind} />
+
       <section className="card">
         <div className="card-head"><h2>Words worth knowing</h2></div>
         <div className="card-body faq">
@@ -219,6 +224,9 @@ export function CashFlowPage() {
       {loanEdit && <LoanDialog loan={loanEdit === 'new' ? null : loanEdit} onClose={() => setLoanEdit(null)}
         onSave={l => { save({ ...money, loans: upsert(money.loans, l) }); toast(`${l.name} saved`); }}
         onDelete={id => save({ ...money, loans: money.loans.filter(x => x.id !== id) })} />}
+      {assetEdit && <AssetDialog asset={assetEdit === 'new' ? null : assetEdit} onClose={() => setAssetEdit(null)}
+        onSave={a => { save({ ...money, assets: upsert(money.assets, a) }); toast(`${a.name} saved`); }}
+        onDelete={id => save({ ...money, assets: money.assets.filter(x => x.id !== id) })} />}
       {goalEdit && <GoalDialog goal={goalEdit === 'new' ? null : goalEdit} onClose={() => setGoalEdit(null)}
         onSave={g => { save({ ...money, goals: upsert(money.goals, g) }); toast(`${g.name} saved`); }}
         onDelete={id => save({ ...money, goals: money.goals.filter(x => x.id !== id) })} />}
@@ -575,5 +583,125 @@ function Ghost({ kind, text, action }: { kind: 'split' | 'cols' | 'bars' | 'line
       </div>
       <div className="cf-ghost-cta"><p>{text}</p>{action}</div>
     </div>
+  );
+}
+
+/* ---------- net worth: what you have minus what you owe, month by month ---------- */
+function NetWorth({ f, money, onEdit, bind }: { f: Fmt; money: Money; onEdit: (a: Asset | 'new') => void; bind: Bind }) {
+  const a = assetsTotal(money), d = debtsTotal(money), net = a - d;
+  const pts = money.worth.map(w => ({ m: w.m, v: w.a - w.d, a: w.a, d: w.d }));
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(600);
+  const [hover, setHover] = useState<number | null>(null);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const ro = new ResizeObserver(() => setW(Math.max(280, el.clientWidth)));
+    ro.observe(el); return () => ro.disconnect();
+  }, [pts.length > 1]);
+  const first = pts[0], change = first && pts.length > 1 ? net - first.v : 0;
+  const H = 170, P = { l: 58, r: 16, t: 12, b: 26 };
+  const lo = Math.min(0, ...pts.map(p => p.v)), hi = niceMax(Math.max(1, ...pts.map(p => p.v)));
+  const x = (i: number) => P.l + (W - P.l - P.r) * i / Math.max(1, pts.length - 1), y = (v: number) => P.t + (H - P.t - P.b) * (1 - (v - lo) / (hi - lo || 1));
+  const ml = (m: string) => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleString(undefined, { month: 'short', year: '2-digit' });
+  return (
+    <section className="card nw">
+      <div className="card-head"><h2>Net worth</h2><button type="button" className="btn btn-primary btn-sm" onClick={() => onEdit('new')}>+ Add an account</button></div>
+      <div className="card-body cf-stack">
+        <div className="nw-head">
+          <div className="nw-big"><span>Net worth</span><b className={net < 0 ? 'neg' : ''}><Amount major={net} currency={f.cur} /></b>
+            {pts.length > 1 && <small className={change >= 0 ? 'pos' : 'neg'}>{change >= 0 ? '▲' : '▼'} {f.m(Math.abs(change))} since {ml(first!.m)}</small>}</div>
+          <dl className="nw-split"><div><dt>What you have</dt><dd className="tnum">{f.m(a)}</dd></div><div><dt>What you owe</dt><dd className="tnum">− {f.m(d)}</dd></div></dl>
+        </div>
+        {pts.length > 1 ? (
+          <div ref={box} className="cf-line">
+            <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Net worth by month, from ${f.m(first!.v)} to ${f.m(net)}`}
+              onPointerMove={e => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(pts.length - 1, Math.round((e.clientX - r.left - P.l) / (W - P.l - P.r) * (pts.length - 1))))); }}
+              onPointerLeave={() => setHover(null)}>
+              {[lo, (lo + hi) / 2, hi].map(t => <g key={t}><line className="gl" x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} /><text className="ax" x={P.l - 8} y={y(t) + 4} textAnchor="end">{f.r(t)}</text></g>)}
+              {pts.map((p, i) => (i === 0 || i === pts.length - 1 || pts.length <= 8) && <text key={p.m} className="ax" x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}>{ml(p.m)}</text>)}
+              <path className="ln nwl" d={pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('')} />
+              {pts.map((p, i) => <circle key={p.m} className="dot nwl" r={hover === i ? 5 : 4} cx={x(i)} cy={y(p.v)} {...bind(<><b>{ml(p.m)}</b><TipRow label="Have" value={f.m(p.a)} /><TipRow label="Owe" value={f.m(p.d)} /><TipRow label="Net worth" value={f.m(p.v)} /></>)} />)}
+              {hover != null && <line className="xh" x1={x(hover)} x2={x(hover)} y1={P.t} y2={H - P.b} />}
+            </svg>
+          </div>
+        ) : <p className="muted">{money.assets.length || money.loans.length ? 'Vibling saves your net worth once a month when you update it here, so the chart grows from next month.' : 'Add checking, savings, investments or a home. Loans and cards from below count as what you owe.'}</p>}
+        {money.assets.length > 0 && <ul className="cf-list">{money.assets.map(x => (
+          <li key={x.id}><button type="button" className="cf-item" aria-label={`Edit ${x.name}`} onClick={() => onEdit(x)}>
+            <span className="t"><b>{x.name}</b><small>{ASSET_KINDS[x.kind]}</small></span><span className="v"><b>{f.m(x.value)}</b></span>
+          </button></li>))}</ul>}
+        {pts.length > 1 && <Table head={['Month', 'Have', 'Owe', 'Net worth']} rows={pts.map(p => [ml(p.m), f.m(p.a), f.m(p.d), f.m(p.v)])} />}
+      </div>
+    </section>
+  );
+}
+
+function AssetDialog({ asset, onClose, onSave, onDelete }: { asset: Asset | null; onClose: () => void; onSave: (a: Asset) => void; onDelete: (id: string) => void }) {
+  const [name, setName] = useState(asset?.name ?? '');
+  const [kind, setKind] = useState<AssetKind>(asset?.kind ?? 'cash');
+  const [value, setValue] = useState(asset ? String(asset.value) : '');
+  const v = dollarsIn(value, 0, 1e9);
+  const ok = name.trim() && v != null;
+  return (
+    <Dialog title={asset ? `Edit ${asset.name}` : 'Add an account'} onClose={onClose} onSubmit={() => { if (ok) { onSave({ id: asset?.id ?? newMoneyId(), name: name.trim(), kind, value: v! }); onClose(); } }}
+      footer={<>{asset && <button type="button" className="btn btn-danger" onClick={() => { onDelete(asset.id); onClose(); }}>Delete</button>}<span className="grow" />
+        <button type="button" className="btn" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary" disabled={!ok}>Save</button></>}>
+      <label className="field"><span>Name</span><input className="input" data-autofocus maxLength={40} value={name} placeholder="Everyday checking" onChange={e => setName(e.target.value)} /></label>
+      <label className="field"><span>Type</span><select className="select" value={kind} onChange={e => setKind(e.target.value as AssetKind)}>{Object.entries(ASSET_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      <label className="field"><span>Current value</span><input className="input tnum" inputMode="decimal" value={value} placeholder="2,500" onChange={e => setValue(e.target.value)} />
+        <small className="hint">{kind === 'cash' ? 'Checking and cash count toward “safe to move today”.' : 'An estimate is fine. Update it whenever you like.'}</small></label>
+    </Dialog>
+  );
+}
+
+/* ---------- safe to save ---------- */
+function SafeToSave({ f, money, onSave }: { f: Fmt; money: Money; onSave: (m: Money, msg: string) => void }) {
+  const { data, today } = useStore();
+  const s = useMemo(() => safeNumbers(data, today), [data, today]);
+  const fmtD = useFmt();
+  const goal = money.goals.find(g => g.saved < g.target);
+  return (
+    <section className="card sts">
+      <div className="card-head"><h2>Safe to save</h2></div>
+      <div className="card-body cf-stack">
+        {!s.pic.inc ? <p className="muted">Add your monthly take-home pay at the top, and this works out how much can go to savings without risking an overdraft.</p> : <>
+          <div className="sts-grid">
+            <div className="sts-tile"><span>Each month</span><b><Amount major={s.monthly} currency={f.cur} /></b>
+              <small>{f.m(s.pic.left)} left over − {f.m(s.buffer)} wiggle room</small></div>
+            <div className="sts-tile"><span>Right now, from checking</span><b>{s.hasCash ? <Amount major={s.now} currency={f.cur} /> : '—'}</b>
+              <small>{s.hasCash ? `${f.m(s.cash)} − ${f.m(s.dueBeforePay)} due by ${fmtD.date(s.pay)} − ${f.m(s.cushion)} cushion` : 'Add a checking account under Net worth'}</small></div>
+          </div>
+          <label className="cf-slider"><span>Cushion to keep in checking</span>
+            <input type="range" min={0} max={6} step={0.5} value={money.cushion} onChange={e => onSave({ ...money, cushion: +e.target.value }, '')} />
+            <output className="tnum">{money.cushion} mo</output></label>
+          <p className="cf-expl">The cushion is {money.cushion} month{money.cushion === 1 ? '' : 's'} of regular costs ({f.m(s.cushion)}) that stays put for surprises. Wiggle room is 10% of regular costs (at least $25) for price rises. “Left over” only knows what you’ve entered: add groceries, gas and other spending under “Other money in and out” for a truer number.</p>
+          {s.monthly > 0 && (goal
+            ? <button type="button" className="btn btn-primary" onClick={() => onSave({ ...money, goals: money.goals.map(g => (g.id === goal.id ? { ...g, monthly: g.monthly + s.monthly } : g)) }, `Added ${f.m(s.monthly)}/mo to ${goal.name}`)}>
+              <I.Piggy />Add {f.m(s.monthly)}/mo to “{goal.name}”</button>
+            : <button type="button" className="btn btn-primary" onClick={() => onSave({ ...money, goals: [...money.goals, { id: newMoneyId(), name: 'High-yield savings', target: Math.max(1000, Math.round(s.pic.committed * 3 / 100) * 100), saved: 0, monthly: s.monthly }] }, 'Savings goal added')}>
+              <I.Piggy />Start a high-yield savings goal at {f.m(s.monthly)}/mo</button>)}
+        </>}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- category budgets ---------- */
+function Budgets({ f }: { f: Fmt }) {
+  const { data } = useStore();
+  const { open } = useUi();
+  const rows = budgetRows(data.categories, data.items.filter(i => i.currency === f.cur), f.cur).filter(r => r.cap > 0);
+  if (!data.categories.length && !data.rules.length) return null;
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Category budgets</h2><button type="button" className="btn btn-sm" onClick={() => open({ kind: 'rules' })}><I.Wand />Categories & rules</button></div>
+      <div className="card-body">
+        {!rows.length ? <p className="muted">No caps set yet. Add a monthly cap to a category to see it here.</p> :
+          <ul className="budget-list">{rows.map(r => (
+            <li key={r.name} className={r.over ? 'over' : ''}>
+              <div className="bl-top"><b>{r.name}</b><span className="tnum muted">{formatMoney(r.spent, f.cur)} of {formatMoney(r.cap, f.cur)}{r.over && <b className="neg"> · over by {formatMoney(r.spent - r.cap, f.cur)}</b>}</span></div>
+              <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={r.cap} aria-valuenow={r.spent} aria-label={`${r.name}: ${Math.round(r.pct * 100)}% of the monthly cap`}><i style={{ width: `${Math.min(100, r.pct * 100)}%` }} /></div>
+            </li>))}</ul>}
+      </div>
+    </section>
   );
 }

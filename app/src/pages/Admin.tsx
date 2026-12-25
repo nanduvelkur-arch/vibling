@@ -6,6 +6,7 @@ import { LEGACY_KEY, fromLegacy } from '../domain/legacy';
 import type { PaymentItem } from '../domain/types';
 import { normalizeData, normalizeItem } from '../domain/validate';
 import { STORAGE_KEY, useStore } from '../state/store';
+import { useUi } from '../state/ui';
 import { Dialog, download, Switch } from '../ui/common';
 import { I } from '../ui/icons';
 import { NotificationSwitch } from '../ui/Panels';
@@ -102,13 +103,15 @@ export function AdminPage() {
 
         <TransferCard />
 
+        <ProfileCard />
+
         <section className="card">
           <div className="card-head"><h2>Workspace</h2></div>
           <div className="card-body">
-            <label className="field"><span>Your name</span>
+            {!data.profile && <label className="field"><span>Your name</span>
               <input className="input" value={data.workspace.displayName} maxLength={40} onChange={e => dispatch({ type: 'workspace', workspace: { displayName: e.target.value } })} />
               <span className="hint">Shown in the header. It never leaves this device.</span>
-            </label>
+            </label>}
             <label className="field"><span>Main currency</span>
               <select className="select" value={data.workspace.defaultCurrency} onChange={e => dispatch({ type: 'workspace', workspace: { defaultCurrency: e.target.value } })}>
                 {CURRENCIES.map(c => <option key={c}>{c}</option>)}
@@ -243,5 +246,39 @@ function OwnerSignIn() {
         {error && <p className="error" role="alert">{error}</p>}
       </div>
     </form>
+  );
+}
+
+const GOAL_TEXT: Record<string, string> = { subs: 'Cancel forgotten subscriptions & trials', bills: 'Lower monthly bills', cashflow: 'Track cash flow & save more', household: 'Manage shared household costs' };
+const PAY_TEXT: Record<string, string> = { week: 'Weekly', biweek: 'Every 2 weeks', month: 'Monthly', irregular: 'Irregular' };
+
+/** Profile and Advisor answers, with quick edits. All on this device. */
+function ProfileCard() {
+  const { data, dispatch } = useStore();
+  const { open } = useUi();
+  const p = data.profile;
+  return (
+    <section className="card" id="profile">
+      <div className="card-head"><h2>Profile & Advisor</h2>{p && <button type="button" className="btn btn-sm" onClick={() => open({ kind: 'onboarding', step: 1 })}><I.Edit />Edit</button>}</div>
+      <div className="card-body stack">
+        {!p ? <>
+          <p className="muted">Add your name and answer four quick questions, and the Advisor and dashboard focus on what matters to you. It stays on this device.</p>
+          <div className="acts"><button type="button" className="btn btn-primary" onClick={() => open({ kind: 'onboarding', step: 0 })}><I.User />Set up my profile</button></div>
+        </> : <>
+          <dl className="kv">
+            <dt>Name</dt><dd>{[p.firstName, p.lastName].filter(Boolean).join(' ')}</dd>
+            <dt>Email</dt><dd>{p.email || <span className="muted">Not added</span>}</dd>
+            <dt>Main goal</dt><dd>{GOAL_TEXT[p.goal] ?? (p.goalOther || <span className="muted">Not answered</span>)}</dd>
+            <dt>Paid</dt><dd>{PAY_TEXT[p.pay] ?? <span className="muted">Not answered</span>}{p.nextPayday && p.pay !== 'irregular' ? ` · next ${p.nextPayday}` : ''}</dd>
+          </dl>
+          <Switch label="Household mode" hint={p.household === 'partner' ? `Mark costs as shared${p.partnerName ? ` with ${p.partnerName}` : ''}, and switch between My view and Household view.` : 'Turn on if you share costs with a partner or spouse.'}
+            checked={p.household === 'partner'} onChange={v => dispatch({ type: 'profile', profile: { ...p, household: v ? 'partner' : 'solo' } })} />
+          <div className="acts">
+            <button type="button" className="btn" onClick={() => open({ kind: 'onboarding', step: 2 })}><I.Sparkle />Advisor questions</button>
+            <button type="button" className="btn" onClick={() => open({ kind: 'rules' })}><I.Wand />Categories & rules</button>
+          </div>
+        </>}
+      </div>
+    </section>
   );
 }

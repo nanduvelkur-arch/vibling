@@ -16,7 +16,11 @@ export type Overlay =
   | { kind: 'item'; id: string | null; type?: ItemType; prefill?: Service; mode?: 'loan' }
   | { kind: 'customize' }
   | { kind: 'export'; ids?: string[] }
-  | { kind: 'breakdown'; which: 'monthly' | 'saved' };
+  | { kind: 'breakdown'; which: 'monthly' | 'saved' }
+  | { kind: 'advisor'; tab?: 'ask' | 'scripts'; item?: string }
+  | { kind: 'review' }
+  | { kind: 'rules' }
+  | { kind: 'onboarding'; step?: 0 | 1 | 2 };
 
 interface Ui {
   selected: PlainDate | null; setSelected: (d: PlainDate | null) => void;

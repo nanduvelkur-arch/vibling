@@ -7,7 +7,8 @@ import { notify } from './device';
 import { celebrate } from './celebrate';
 import type { Money } from '../domain/cashflow';
 import { normalizeMoney } from '../domain/cashflow';
-import type { AppData, PaymentItem, PlainDate, Preferences, Workspace } from '../domain/types';
+import type { AppData, Category, PaymentItem, PlainDate, Preferences, Profile, Rule, Workspace } from '../domain/types';
+import { applyRule } from '../domain/rules';
 import { emptyData, normalizeData } from '../domain/validate';
 
 /**
@@ -17,6 +18,8 @@ import { emptyData, normalizeData } from '../domain/validate';
  */
 
 export const STORAGE_KEY = 'vibling.next.v1';
+/** The profile is also kept under its own key, so other parts of the site (and a future sync) can read it alone. */
+export const PROFILE_KEY = 'vibling_user_profile';
 
 export type Action =
   | { type: 'add'; item: PaymentItem }
@@ -34,7 +37,12 @@ export type Action =
   | { type: 'money'; money: Money }
   | { type: 'workspace'; workspace: Partial<Workspace> }
   | { type: 'notified'; keys: string[] }
-  | { type: 'replaceAll'; data: AppData };
+  | { type: 'replaceAll'; data: AppData }
+  | { type: 'patch'; id: string; patch: Partial<PaymentItem> }
+  | { type: 'profile'; profile: Profile | null; onboarded?: boolean }
+  | { type: 'categories'; categories: Category[] }
+  | { type: 'rules'; rules: Rule[] }
+  | { type: 'applyRules' };
 
 const stamp = <T extends PaymentItem>(i: T): T => ({ ...i, updatedAt: new Date().toISOString() });
 
@@ -44,7 +52,20 @@ function mapItem(s: AppData, id: string, f: (i: PaymentItem) => PaymentItem): Ap
 
 export function reducer(s: AppData, a: Action): AppData {
   switch (a.type) {
-    case 'add': return { ...s, items: [...s.items, a.item] };
+    case 'add': return { ...s, items: [...s.items, applyRule(a.item, s.rules, true)] };
+    case 'patch': return mapItem(s, a.id, i => {
+      const out = { ...i, ...a.patch };
+      for (const k of Object.keys(a.patch) as (keyof PaymentItem)[]) if (a.patch[k] === undefined) delete out[k];
+      return out;
+    });
+    case 'profile': {
+      const p = a.profile;
+      const name = p ? [p.firstName, p.lastName].filter(Boolean).join(' ') : '';
+      return { ...s, profile: p, onboarded: a.onboarded ?? s.onboarded, workspace: p ? { ...s.workspace, displayName: name.slice(0, 40) || s.workspace.displayName } : s.workspace };
+    }
+    case 'categories': return { ...s, categories: a.categories };
+    case 'rules': return { ...s, rules: a.rules };
+    case 'applyRules': return { ...s, items: s.items.map(i => { const n = applyRule(i, s.rules); return n === i ? i : stamp(n); }) };
     case 'update': return mapItem(s, a.item.id, () => a.item);
     case 'delete': return { ...s, items: s.items.filter(i => i.id !== a.id) };
     case 'cancel':
@@ -153,7 +174,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Persist after every change (skipping changes that just arrived from another tab).
   useEffect(() => {
     if (fromOtherTab.current) { fromOtherTab.current = false; return; }
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, examplesCleared: true })); setStorageOk(true); } catch { setStorageOk(false); }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, examplesCleared: true }));
+      if (data.profile) localStorage.setItem(PROFILE_KEY, JSON.stringify(data.profile)); else localStorage.removeItem(PROFILE_KEY);
+      setStorageOk(true);
+    } catch { setStorageOk(false); }
   }, [data]);
 
   // Keep several open tabs in step.
@@ -194,6 +219,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ data, today, dispatch, act, toasts, toast, dismissToast, storageOk }), [data, today, act, toasts, toast, dismissToast, storageOk]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Items in the current view: everything, or (household mode, My view) only items that aren't shared. */
+export function useViewItems(): PaymentItem[] {
+  const { data } = useStore();
+  const partner = data.profile?.household === 'partner';
+  const view = data.prefs.householdView;
+  return useMemo(() => (partner && view === 'mine' ? data.items.filter(i => !i.shared) : data.items), [data.items, partner, view]);
 }
 
 export function useStore(): Store {

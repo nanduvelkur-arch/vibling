@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { encode } from 'uqr';
 import type { Money } from '../domain/cashflow';
-import type { AppData, PaymentItem, PlainDate } from '../domain/types';
+import type { AppData, Category, PaymentItem, PlainDate, Profile, Rule } from '../domain/types';
 import { normalizeData } from '../domain/validate';
 import { isIOS, isIPad, isStandalone, transferText } from '../state/device';
 import { useStore } from '../state/store';
@@ -10,13 +10,14 @@ import { Dialog, Seg } from './common';
 import { I } from './icons';
 
 /* ---------- what's about to come in, from a file, the clipboard, a QR code or a link ---------- */
-export interface Incoming { name: string; items: PaymentItem[]; skipped: number; money?: Money; displayName?: string }
+export interface Incoming { name: string; items: PaymentItem[]; skipped: number; money?: Money; displayName?: string; profile?: Profile; categories?: Category[]; rules?: Rule[] }
 
 export function incomingFrom(raw: Partial<AppData>, name: string, today: PlainDate): Incoming {
   const d = normalizeData(raw, today);
   const m = d.money;
-  const hasMoney = !!(m.income || m.flows.length || m.loans.length || m.goals.length);
-  return { name, items: d.items, skipped: Math.max(0, (raw.items?.length ?? 0) - d.items.length), money: hasMoney ? m : undefined, displayName: d.workspace.displayName || undefined };
+  const hasMoney = !!(m.income || m.flows.length || m.loans.length || m.goals.length || m.assets.length);
+  return { name, items: d.items, skipped: Math.max(0, (raw.items?.length ?? 0) - d.items.length), money: hasMoney ? m : undefined, displayName: d.workspace.displayName || undefined,
+    profile: d.profile ?? undefined, categories: d.categories.length ? d.categories : undefined, rules: d.rules.length ? d.rules : undefined };
 }
 
 /** Preview, then add to (or replace) this device's list. Undo comes with the toast. */
@@ -32,6 +33,9 @@ export function ImportDialog({ incoming, onClose }: { incoming: Incoming; onClos
     act({ type: 'import', items: incoming.items, mode }, n ? `Imported ${n} item${n === 1 ? '' : 's'}` : 'Imported your Cash flow numbers');
     if (takeMoney) dispatch({ type: 'money', money: incoming.money! });
     if (incoming.displayName && !data.workspace.displayName) dispatch({ type: 'workspace', workspace: { displayName: incoming.displayName } });
+    if (incoming.profile && (!data.profile || mode === 'replace')) dispatch({ type: 'profile', profile: incoming.profile, onboarded: true });
+    if (incoming.categories && (!data.categories.length || mode === 'replace')) dispatch({ type: 'categories', categories: incoming.categories });
+    if (incoming.rules && (!data.rules.length || mode === 'replace')) dispatch({ type: 'rules', rules: incoming.rules });
     onClose(true);
   };
   return (

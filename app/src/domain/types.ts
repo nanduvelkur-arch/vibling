@@ -80,9 +80,51 @@ export interface PaymentItem {
   url?: string;
   /** True for seeded sample items, so "Remove sample data" leaves the user's own items alone. */
   sample?: boolean;
+  /** Household mode: paid from shared money (shows in Household view, hidden from My view). */
+  shared?: boolean;
+  /** Marked tax-deductible during review (work tools, business software…). */
+  taxDeductible?: boolean;
+  /** Flagged to cancel during review: shows a badge and counts in "could save". */
+  flagged?: boolean;
+  /** The key date (next charge or cancel-by) this item was last reviewed for; a new date puts it back in the queue. */
+  reviewedFor?: PlainDate;
+  /** One charge split across categories, e.g. a Costco run as Groceries + Household. Amounts add up to `amount`. */
+  splits?: Split[];
+  /** Free-form labels, e.g. "Recurring", "Work". Added by hand or by a rule. */
+  tags?: string[];
   createdAt: string;
   updatedAt: string;
 }
+
+export interface Split { category: string; amount: Cents }
+
+/* ---------- profile and onboarding (stays on this device) ---------- */
+export type MoneyGoal = 'subs' | 'bills' | 'cashflow' | 'household';
+export type PaySchedule = 'week' | 'biweek' | 'month' | 'irregular';
+export type MoneyLeak = 'trials' | 'streaming' | 'telecom' | 'impulse';
+export interface Profile {
+  firstName: string;
+  lastName: string;
+  /** Optional. Saved only here: labels backups and fills in the feedback form. */
+  email: string;
+  goal: MoneyGoal | '';
+  /** Free text when none of the goal choices fit. */
+  goalOther: string;
+  pay: PaySchedule | '';
+  /** A known payday; later ones are worked out from the schedule. */
+  nextPayday?: PlainDate;
+  leak: MoneyLeak | '';
+  /** Free text when none of the leak choices fit. */
+  leakOther: string;
+  household: 'solo' | 'partner';
+  partnerName: string;
+  createdAt: string;
+}
+
+/** A spending category with an optional monthly cap (0 = no cap). */
+export interface Category { id: string; name: string; cap: Cents }
+/** "If the name contains X → category, tag, shared". Runs when an item is added, or on demand for everything. */
+export interface Rule { id: string; contains: string; category: string; tag: string; shared: boolean }
 
 /** Derived, display-only lifecycle phase. */
 export type Phase =
@@ -138,6 +180,8 @@ export interface Preferences {
   showComingUp: boolean;
   /** Show browser notifications on reminder days while Vibling is open. */
   browserNotifications: boolean;
+  /** Household mode only: show everything, or just my own (not shared) items. */
+  householdView: 'household' | 'mine';
 }
 
 export interface Workspace {
@@ -159,4 +203,10 @@ export interface AppData {
   notified: string[];
   /** Cash flow: income, other money in and out, loans and savings goals (see cashflow.ts). */
   money: Money;
+  /** Who this is, and what they want help with. Null until onboarding (or never, for people who skip it). */
+  profile: Profile | null;
+  /** Finished or skipped onboarding: don't show it again on its own. */
+  onboarded: boolean;
+  categories: Category[];
+  rules: Rule[];
 }

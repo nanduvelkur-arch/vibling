@@ -18,8 +18,8 @@ import { readTransfer } from './device';
 export const SITE = 'https://vibling.vercel.app';
 export const RECEIVE = '#/receive/';
 
-type Moving = Pick<AppData, 'items' | 'money' | 'workspace'>;
-const portable = (d: AppData): Moving => ({ items: d.items.filter(i => !i.sample), money: d.money, workspace: d.workspace });
+type Moving = Pick<AppData, 'items' | 'money' | 'workspace' | 'profile' | 'categories' | 'rules'>;
+const portable = (d: AppData): Moving => ({ items: d.items.filter(i => !i.sample), money: d.money, workspace: d.workspace, profile: d.profile, categories: d.categories, rules: d.rules });
 
 const b64url = (bytes: Uint8Array) => {
   let s = '';

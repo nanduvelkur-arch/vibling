@@ -1,6 +1,6 @@
 import { addDays, isPlainDate } from './dates';
 import { emptyMoney, normalizeMoney } from './cashflow';
-import type { AppData, Cadence, CadenceUnit, ItemStatus, ItemType, PaymentItem, PlainDate, Preferences, Workspace } from './types';
+import type { AppData, Cadence, CadenceUnit, Category, ItemStatus, ItemType, PaymentItem, PlainDate, Preferences, Profile, Rule, Workspace } from './types';
 
 /**
  * Defensive loading. Everything read from localStorage or an imported file is
@@ -22,12 +22,13 @@ export const DEFAULT_PREFS: Preferences = {
   reminderHour: 9,
   showComingUp: true,
   browserNotifications: false,
+  householdView: 'household',
 };
 
 export const DEFAULT_WORKSPACE: Workspace = { displayName: '', plan: 'free', role: 'owner', defaultCurrency: 'USD' };
 
 export function emptyData(): AppData {
-  return { version: 1, items: [], prefs: structuredClone(DEFAULT_PREFS), workspace: { ...DEFAULT_WORKSPACE }, seeded: false, notified: [], money: emptyMoney() };
+  return { version: 1, items: [], prefs: structuredClone(DEFAULT_PREFS), workspace: { ...DEFAULT_WORKSPACE }, seeded: false, notified: [], money: emptyMoney(), profile: null, onboarded: false, categories: [], rules: [] };
 }
 
 const TYPES: ItemType[] = ['trial', 'subscription', 'bill'];
@@ -99,6 +100,19 @@ export function normalizeItem(raw: unknown, today: PlainDate): PaymentItem | nul
   const pa = date(r.paidAt); if (pa && status === 'paid') item.paidAt = pa;
   if (status === 'cancelled' && !item.cancelledAt) item.cancelledAt = today;
   if (r.sample === true) item.sample = true;
+  if (r.shared === true) item.shared = true;
+  if (r.taxDeductible === true) item.taxDeductible = true;
+  if (r.flagged === true && status === 'active') item.flagged = true;
+  const rf = date(r.reviewedFor); if (rf) item.reviewedFor = rf;
+  if (Array.isArray(r.splits)) {
+    const splits = r.splits.slice(0, 8).map(x => (x && typeof x === 'object' ? x : {}) as Record<string, unknown>)
+      .map(x => ({ category: str(x.category, 40).trim(), amount: int(x.amount, 0, 1e11, 0) })).filter(x => x.category && x.amount > 0);
+    if (splits.length > 1 && splits.reduce((a, x) => a + x.amount, 0) === item.amount) item.splits = splits;
+  }
+  if (Array.isArray(r.tags)) {
+    const tags = [...new Set(r.tags.filter((t): t is string => typeof t === 'string').map(t => t.trim().slice(0, 24)).filter(Boolean))].slice(0, 6);
+    if (tags.length) item.tags = tags;
+  }
   return item;
 }
 
@@ -119,6 +133,7 @@ export function normalizePrefs(v: unknown): Preferences {
     reminderHour: int(p.reminderHour, 0, 23, d.reminderHour),
     showComingUp: p.showComingUp !== false,
     browserNotifications: p.browserNotifications === true,
+    householdView: p.householdView === 'mine' ? 'mine' : 'household',
   };
 }
 
@@ -130,6 +145,40 @@ export function normalizeWorkspace(v: unknown): Workspace {
     role: pick(w.role, ['owner', 'member'] as const, 'owner'),
     defaultCurrency: /^[A-Z]{3}$/.test(String(w.defaultCurrency)) ? String(w.defaultCurrency) : 'USD',
   };
+}
+
+export function normalizeProfile(v: unknown): Profile | null {
+  if (!v || typeof v !== 'object') return null;
+  const p = v as Record<string, unknown>;
+  const firstName = str(p.firstName, 30).trim();
+  const email = str(p.email, 120).trim();
+  return {
+    firstName,
+    lastName: str(p.lastName, 30).trim(),
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '',
+    goal: pick(p.goal, ['subs', 'bills', 'cashflow', 'household', ''] as const, ''),
+    goalOther: str(p.goalOther, 80).trim(),
+    pay: pick(p.pay, ['week', 'biweek', 'month', 'irregular', ''] as const, ''),
+    ...(date(p.nextPayday) ? { nextPayday: date(p.nextPayday)! } : {}),
+    leak: pick(p.leak, ['trials', 'streaming', 'telecom', 'impulse', ''] as const, ''),
+    leakOther: str(p.leakOther, 80).trim(),
+    household: p.household === 'partner' ? 'partner' : 'solo',
+    partnerName: str(p.partnerName, 30).trim(),
+    createdAt: str(p.createdAt, 40) || new Date().toISOString(),
+  };
+}
+
+export function normalizeCategories(v: unknown): Category[] {
+  const seen = new Set<string>();
+  return (Array.isArray(v) ? v : []).slice(0, 40).map(x => (x && typeof x === 'object' ? x : {}) as Record<string, unknown>)
+    .map(c => ({ id: str(c.id, 40) || newId(), name: str(c.name, 40).trim(), cap: int(c.cap, 0, 1e11, 0) }))
+    .filter(c => c.name && !seen.has(c.name.toLowerCase()) && !!seen.add(c.name.toLowerCase()));
+}
+
+export function normalizeRules(v: unknown): Rule[] {
+  return (Array.isArray(v) ? v : []).slice(0, 60).map(x => (x && typeof x === 'object' ? x : {}) as Record<string, unknown>)
+    .map(c => ({ id: str(c.id, 40) || newId(), contains: str(c.contains, 40).trim(), category: str(c.category, 40).trim(), tag: str(c.tag, 24).trim(), shared: c.shared === true }))
+    .filter(c => c.contains && (c.category || c.tag || c.shared));
 }
 
 /** Load the whole app state from parsed JSON (or anything else), keeping every valid item. */
@@ -148,5 +197,9 @@ export function normalizeData(raw: unknown, today: PlainDate): AppData {
     seeded: r.seeded === true,
     notified: Array.isArray(r.notified) ? r.notified.filter((x): x is string => typeof x === 'string').slice(-500) : [],
     money: normalizeMoney(r.money),
+    profile: normalizeProfile(r.profile),
+    onboarded: r.onboarded === true,
+    categories: normalizeCategories(r.categories),
+    rules: normalizeRules(r.rules),
   };
 }

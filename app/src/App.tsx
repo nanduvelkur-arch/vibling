@@ -23,6 +23,10 @@ import { Dialog, Menu, Toasts } from './ui/common';
 import { I } from './ui/icons';
 import { ItemDrawer } from './ui/ItemDrawer';
 import { BreakdownDialog, CustomizeDrawer, ExportDialog } from './ui/Panels';
+import { AdvisorDrawer } from './ui/Advisor';
+import { Onboarding, fullName, initialsOf } from './ui/Onboarding';
+import { ReviewDialog } from './ui/Review';
+import { RulesDialog } from './ui/Rules';
 
 type Route = 'payments' | 'calendar' | 'cashflow' | 'forum' | 'about' | 'help' | 'admin' | 'receive' | LegalId;
 /** The core workflows get the top bar. Help, Forum and About live in the "?" menu and the footer; Settings is the gear. */
@@ -85,6 +89,8 @@ function useShortcuts(showKeys: () => void) {
         if (to) { e.preventDefault(); location.hash = `#/${to}`; }
         return;
       }
+      if (k === 'a') { e.preventDefault(); open({ kind: 'advisor' }); return; }
+      if (k === 'r') { e.preventDefault(); if (location.hash && !location.hash.startsWith('#/payments')) location.hash = '#/payments'; open({ kind: 'review' }); return; }
       const num = ({ '1': 'payments', '2': 'calendar', '3': 'cashflow' } as Record<string, Route>)[e.key];
       if (num) { e.preventDefault(); location.hash = `#/${num}`; return; }
       if (e.key === '?') { e.preventDefault(); showKeys(); return; }
@@ -98,6 +104,7 @@ function useShortcuts(showKeys: () => void) {
 
 const SHORTCUTS: [string[], string][] = [
   [['N'], 'Add a trial, subscription or bill'], [[MOD, 'K'], 'Add, from anywhere (even while typing)'],
+  [['A'], 'Ask the Advisor'], [['R'], 'Review charges'],
   [['1'], 'My payments'], [['2'], 'Calendar'], [['3'], 'Cash flow'],
   [['G', 'S'], 'Settings'], [['G', 'H'], 'Help'], [['/'], 'Search my payments'], [['?'], 'This list'], [['Esc'], 'Close a panel'],
 ];
@@ -107,6 +114,44 @@ function KeysDialog({ onClose }: { onClose: () => void }) {
       <dl className="keys">{SHORTCUTS.map(([ks, what]) => <div key={what}><dt>{ks.map((k, i) => <span key={i}>{i > 0 && (k === 'K' ? '' : <i> then </i>)}<kbd className="kbd">{k}</kbd></span>)}</dt><dd>{what}</dd></div>)}</dl>
     </Dialog>
   );
+}
+
+/** Top-right profile pill: name and initials, with profile actions. Everything is on this device. */
+function ProfileMenu() {
+  const { data, dispatch, toast } = useStore();
+  const { open } = useUi();
+  const name = fullName(data.profile) || data.workspace.displayName;
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <>
+      <Menu label={`${name}: profile`} className="user" icon={<><span className="avatar" aria-hidden="true">{initialsOf(name)}</span><span className="name">{name}</span></>}>{close => <>
+        <div className="menu-head"><b>{name}</b>{data.profile?.email && <span className="muted">{data.profile.email}</span>}<small className="muted">Profile saved on this device</small></div>
+        <button role="menuitem" type="button" onClick={() => { close(); open({ kind: 'onboarding', step: 1 }); }}><I.User />Edit profile</button>
+        <button role="menuitem" type="button" onClick={() => { close(); open({ kind: 'onboarding', step: 2 }); }}><I.Sparkle />Advisor preferences</button>
+        <button role="menuitem" type="button" onClick={() => { close(); open({ kind: 'rules' }); }}><I.Wand />Categories & rules</button>
+        <a role="menuitem" href="#/admin" onClick={close}><I.Gear />Settings</a>
+        <button role="menuitem" type="button" onClick={() => { close(); setConfirm(true); }}><I.LogOut />Sign out on this device</button>
+      </>}</Menu>
+      {confirm && <Dialog title="Sign out on this device?" onClose={() => setConfirm(false)}
+        footer={<><span className="grow" /><button type="button" className="btn" onClick={() => setConfirm(false)}>Cancel</button>
+          <button type="button" className="btn btn-primary" data-autofocus onClick={() => { dispatch({ type: 'profile', profile: null }); dispatch({ type: 'workspace', workspace: { displayName: '' } }); setConfirm(false); toast('Signed out. Your list is still here.'); }}>Sign out</button></>}>
+        <p>This removes your name, email and Advisor answers from this browser. Your payments, Cash flow and settings stay. Use Clear all in Settings to remove those too.</p>
+      </Dialog>}
+    </>
+  );
+}
+
+/** First visit with an empty list: offer onboarding once (it can be skipped, and never shows again on its own). */
+function useFirstRunOnboarding(route: Route) {
+  const { data } = useStore();
+  const { overlay, open } = useUi();
+  useEffect(() => {
+    if (data.onboarded || data.profile || overlay.kind !== 'none' || route !== 'payments') return;
+    if (data.items.some(i => !i.sample)) return;
+    if (new URLSearchParams(location.search).has('noonboarding')) return;
+    open({ kind: 'onboarding', step: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 }
 
 function ThemeButton() {
@@ -130,6 +175,7 @@ function Shell() {
   const [keys, setKeys] = useState(false);
   const showKeys = useCallback(() => setKeys(true), []);
   useShortcuts(showKeys);
+  useFirstRunOnboarding(route);
   useReminderNotifications();
   useCalendarAutoSync(data.items, today, data.prefs.reminderHour);
   const { owner } = useOwner();
@@ -158,10 +204,8 @@ function Shell() {
             </>}</Menu>
             <ThemeButton />
             <a className="btn btn-ghost btn-icon tb-settings" href="#/admin" aria-label={owner ? 'Admin and settings' : 'Settings'} title={owner ? 'Admin and settings' : 'Settings'} aria-current={route === 'admin' ? 'page' : undefined}><I.Gear /></a>
-            <a className="user" href="#/admin" title="Workspace settings" aria-label={ws.displayName ? `Workspace of ${ws.displayName}` : 'Workspace settings'}>
-              <span className="avatar" aria-hidden="true">{ws.displayName.trim().charAt(0).toUpperCase() || 'V'}</span>
-              <span className="name">{ws.displayName || 'My workspace'}</span>
-            </a>
+            <button type="button" className="btn btn-ghost btn-icon tb-advisor" title="Advisor (A)" aria-label="Open the Advisor" aria-keyshortcuts="A" onClick={() => open({ kind: 'advisor' })}><I.Sparkle /></button>
+            {data.profile ? <ProfileMenu /> : <button type="button" className="btn btn-get" onClick={() => open({ kind: 'onboarding', step: 0 })} title="Set up your profile"><I.User /><span className="lbl">{ws.displayName || 'Get started'}</span></button>}
             <button type="button" className="btn btn-primary btn-add" title={`Add a trial, subscription or bill (N or ${MOD}K)`} aria-keyshortcuts="N Meta+K Control+K" onClick={() => open({ kind: 'item', id: null })}><I.Plus />Add <span className="kbd">N</span></button>
           </div>
         </div>
@@ -195,6 +239,21 @@ function Shell() {
       <Celebration />
       {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
       {keys && <KeysDialog onClose={() => setKeys(false)} />}
+      {overlay.kind === 'onboarding' && <Onboarding start={overlay.step} onClose={close} onDone={next => {
+        close();
+        if (next === 'add') open({ kind: 'item', id: null });
+        else if (next === 'advisor') open({ kind: 'advisor' });
+        else location.hash = '#/payments';
+      }} />}
+      {overlay.kind === 'advisor' && <AdvisorDrawer startTab={overlay.tab} startItem={overlay.item} onClose={close} onAction={a => {
+        close();
+        if (a.kind === 'review') { location.hash = '#/payments'; open({ kind: 'review' }); }
+        else if (a.kind === 'cashflow') location.hash = '#/cashflow';
+        else if (a.kind === 'add') open({ kind: 'item', id: null });
+        else if (a.kind === 'item') open({ kind: 'item', id: a.id });
+      }} />}
+      {overlay.kind === 'review' && <ReviewDialog onClose={close} onRules={() => open({ kind: 'rules' })} />}
+      {overlay.kind === 'rules' && <RulesDialog onClose={close} />}
     </div>
   );
 }

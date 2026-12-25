@@ -7,10 +7,12 @@ import { cadenceLabel, cadenceSuffix, monthlyEquivalent, nextDue } from '../doma
 import { cancelByOf, computeKpis, eventsBetween, filterItems, keyDateOf, PHASE_LABEL, phaseOf, tabCounts, type CurrencyTotal } from '../domain/selectors';
 import type { FilterTab, KpiId, PaymentItem, Phase } from '../domain/types';
 import { buildIcs, googleEventUrl, itemEvents } from '../domain/ics';
-import { useStore } from '../state/store';
+import { useStore, useViewItems } from '../state/store';
+import { reviewQueue } from '../domain/rules';
+import { greeting } from '../ui/Onboarding';
 import { useUi } from '../state/ui';
 import { Feed, MiniCalendar } from '../ui/Calendar';
-import { download, Menu, useFmt } from '../ui/common';
+import { download, Menu, Seg, useFmt } from '../ui/common';
 import { I } from '../ui/icons';
 import { Monogram } from '../ui/Monogram';
 import { Amount } from '../ui/Amount';
@@ -35,7 +37,8 @@ function Kpis() {
   const { tab, drill, setTab, setDrill, setSelected, open } = useUi();
   const fmt = useFmt();
   const cur = data.workspace.defaultCurrency;
-  const k = useMemo(() => computeKpis(data.items, today, cur, data.prefs.warnDays), [data.items, today, cur, data.prefs.warnDays]);
+  const items = useViewItems();
+  const k = useMemo(() => computeKpis(items, today, cur, data.prefs.warnDays), [items, today, cur, data.prefs.warnDays]);
   const show = data.prefs.kpis;
   // Clicking a card filters the list below; clicking it again clears the filter.
   const activeId: KpiId | null = drill === 'due7' ? 'due7' : drill === 'recurring' ? 'monthly' : tab === 'trial' ? 'trials' : tab === 'done' ? 'saved' : null;
@@ -96,7 +99,8 @@ function Alerts() {
   const { data, today, act } = useStore();
   const { open } = useUi();
   const fmt = useFmt();
-  const urgent = data.items
+  const viewItems = useViewItems();
+  const urgent = viewItems
     .map(i => ({ i, p: phaseOf(i, today, data.prefs.warnDays) }))
     .filter(({ p }) => p === 'cancel-today' || p === 'overdue' || p === 'ending-soon')
     .sort((a, b) => compare(keyDateOf(a.i, today)!, keyDateOf(b.i, today)!));
@@ -149,10 +153,13 @@ function Row({ item, highlighted }: { item: PaymentItem; highlighted: boolean })
             : item.status === 'cancelled' && item.savedMonthlyAmount > 0 ? <span className="badge saved"><I.Check />Saved</span>
             : phase !== 'upcoming' && <span className={`badge ${phase}`}>{PHASE_ICON[phase]}{PHASE_LABEL[phase]}</span>}
           {item.sample && <span className="badge sample">Sample</span>}
+          {item.flagged && !done && <span className="badge flagged"><I.Flag />To cancel</span>}
+          {item.shared && data.profile?.household === 'partner' && <span className="badge shared"><I.Users />Shared</span>}
+          {item.taxDeductible && <span className="badge tax" title="Tax-deductible"><I.Receipt />Tax</span>}
         </div>
         <div className="item-meta">
           <span className={`type-pill ${item.type}`}>{item.type === 'trial' ? 'Trial' : item.type === 'bill' ? 'Bill' : 'Subscription'}</span>
-          {[item.category, cadenceLabel(item.cadence)].filter(Boolean).join(' · ')}
+          {[item.splits ? item.splits.map(x => x.category).join(' + ') : item.category, cadenceLabel(item.cadence), ...(item.tags ?? [])].filter(Boolean).join(' · ')}
           {key && <span className="when-inline"> · {whenLabel.toLowerCase()} {fmt.date(key)}</span>}
         </div>
       </div>
@@ -192,11 +199,12 @@ function List() {
   const { tab, setTab, drill, setDrill, query, setQuery, selected, setSelected, hover } = useUi();
   const fmt = useFmt();
   const search = useRef<HTMLInputElement>(null);
-  const counts = useMemo(() => tabCounts(data.items), [data.items]);
-  const items = useMemo(() => filterItems(data.items, tab, drill, query, today), [data.items, tab, drill, query, today]);
+  const all = useViewItems();
+  const counts = useMemo(() => tabCounts(all), [all]);
+  const items = useMemo(() => filterItems(all, tab, drill, query, today), [all, tab, drill, query, today]);
   // Items with something on the selected (or hovered) calendar day get highlighted, keeping list and calendar in step.
   const focusDay = selected ?? hover;
-  const dayIds = useMemo(() => new Set(focusDay ? eventsBetween(data.items, focusDay, focusDay, today).map(e => e.item.id) : []), [focusDay, data.items, today]);
+  const dayIds = useMemo(() => new Set(focusDay ? eventsBetween(all, focusDay, focusDay, today).map(e => e.item.id) : []), [focusDay, all, today]);
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -306,18 +314,26 @@ function BackupReminder() {
 }
 
 export function PaymentsPage() {
-  const { data, today } = useStore();
+  const { data, today, dispatch } = useStore();
   const { selected, setSelected, open } = useUi();
   const fmt = useFmt();
   const prefs = data.prefs;
+  const viewItems = useViewItems();
+  const toReview = useMemo(() => reviewQueue(viewItems, today).length, [viewItems, today]);
+  const partner = data.profile?.household === 'partner';
+  const first = data.profile?.firstName;
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>My payments</h1>
-          <p className="sub">{fmt.date(today, { weekday: true, year: true })} · {data.items.filter(i => i.status === 'active').length} active</p>
+          <h1>{first ? `${greeting()}, ${first}` : 'My payments'}</h1>
+          <p className="sub">{first && 'Your payments · '}{fmt.date(today, { weekday: true, year: true })} · {viewItems.filter(i => i.status === 'active').length} active</p>
         </div>
         <div className="page-actions">
+          {partner && <Seg label="Whose payments" value={prefs.householdView} onChange={v => dispatch({ type: 'prefs', prefs: { householdView: v } })}
+            options={[{ v: 'household', l: <><I.Users /><span className="lbl-long">Household</span></> }, { v: 'mine', l: <><I.User /><span className="lbl-long">My view</span></> }]} />}
+          {data.items.length > 0 && <button type="button" className="btn btn-review" title="Review charges (R)" aria-keyshortcuts="R" onClick={() => open({ kind: 'review' })}>
+            <I.Check /><span className="lbl-long">Review</span>{toReview > 0 && <span className="count tnum" aria-label={`${toReview} to review`}>{toReview}</span>}</button>}
           <button type="button" className="btn" onClick={() => open({ kind: 'customize' })}><I.Sliders /><span className="lbl-long">Customize this page</span></button>
           <button type="button" className="btn" onClick={() => open({ kind: 'export' })}><I.Calendar /><span className="lbl-long">Link to my calendar</span></button>
         </div>

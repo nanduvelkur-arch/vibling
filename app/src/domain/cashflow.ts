@@ -15,13 +15,18 @@ export interface Flow { id: string; name: string; dir: 'in' | 'out'; amt: number
 export type LoanType = 'student' | 'car' | 'card' | 'home' | 'personal' | 'other';
 export interface Loan { id: string; name: string; type: LoanType; balance: number; apr: number; payment: number }
 export interface Goal { id: string; name: string; target: number; saved: number; monthly: number }
-export interface Money { income: number; flows: Flow[]; loans: Loan[]; goals: Goal[] }
+export type AssetKind = 'cash' | 'savings' | 'invest' | 'retire' | 'property' | 'other';
+export interface Asset { id: string; name: string; kind: AssetKind; value: number }
+/** Net worth at the end of a month ("2026-12"), recorded whenever assets or loans change. */
+export interface WorthPoint { m: string; a: number; d: number }
+export interface Money { income: number; flows: Flow[]; loans: Loan[]; goals: Goal[]; assets: Asset[]; worth: WorthPoint[]; cushion: number }
 
 export const LOAN_TYPES: Record<LoanType, string> = { student: 'Student loan', car: 'Car loan', card: 'Credit card', home: 'Mortgage', personal: 'Personal loan', other: 'Other' };
 export const FLOW_PER: Record<FlowPer, number> = { week: 52 / 12, biweek: 26 / 12, twice: 2, month: 1, year: 1 / 12 };
 export const FLOW_PER_NAME: Record<FlowPer, string> = { week: 'every week', biweek: 'every 2 weeks', twice: 'twice a month', month: 'every month', year: 'every year' };
 
-export const emptyMoney = (): Money => ({ income: 0, flows: [], loans: [], goals: [] });
+export const ASSET_KINDS: Record<AssetKind, string> = { cash: 'Checking / cash', savings: 'Savings', invest: 'Investments', retire: 'Retirement', property: 'Home or car', other: 'Other' };
+export const emptyMoney = (): Money => ({ income: 0, flows: [], loans: [], goals: [], assets: [], worth: [], cushion: 1 });
 const uid = () => Math.random().toString(36).slice(2, 10);
 const num = (v: unknown, lo = 0, hi = 1e9): number | null => {
   const n = Math.round(Number(v) * 100) / 100;
@@ -54,9 +59,60 @@ export function normalizeMoney(v: unknown): Money {
     if (t == null) continue;
     o.goals.push({ id: String(g.id || uid()), name: String(g.name || 'Goal').slice(0, 40), target: t, saved: num(g.saved) ?? 0, monthly: num(g.monthly) ?? 0 });
   }
+  for (const a of arr(r.assets, 40)) {
+    if (!a || typeof a !== 'object') continue;
+    const v = num(a.value);
+    if (v == null) continue;
+    o.assets.push({ id: String(a.id || uid()), name: String(a.name || 'Account').slice(0, 40), kind: (String(a.kind) in ASSET_KINDS ? a.kind : 'other') as AssetKind, value: v });
+  }
+  for (const w of arr(r.worth, 120)) {
+    if (!w || typeof w !== 'object' || !/^\d{4}-\d{2}$/.test(String(w.m))) continue;
+    const a = num(w.a), d = num(w.d);
+    if (a != null && d != null) o.worth.push({ m: String(w.m), a, d });
+  }
+  o.worth.sort((x, y) => (x.m < y.m ? -1 : 1));
+  o.cushion = num(r.cushion, 0, 12) ?? 1;
   return o;
 }
 export const newMoneyId = uid;
+
+/* ---------- net worth: what you have minus what you owe, with one point per month ---------- */
+export const assetsTotal = (m: Money) => m.assets.reduce((s, a) => s + a.value, 0);
+export const debtsTotal = (m: Money) => m.loans.reduce((s, l) => s + l.balance, 0);
+/** Record this month's net worth (replacing an earlier point for the same month). Call after assets or loans change. */
+export function withWorthPoint(m: Money, today: PlainDate): Money {
+  if (!m.assets.length && !m.loans.length && !m.worth.length) return m;
+  const key = today.slice(0, 7), a = assetsTotal(m), d = debtsTotal(m);
+  const last = m.worth[m.worth.length - 1];
+  if (last && last.m === key && last.a === a && last.d === d) return m;
+  return { ...m, worth: [...m.worth.filter(w => w.m !== key), { m: key, a, d }].sort((x, y) => (x.m < y.m ? -1 : 1)).slice(-60) };
+}
+
+/* ---------- the monthly picture used by Cash flow and the Advisor (dollars) ---------- */
+export function monthlyPicture(items: PaymentItem[], m: Money, currency: string) {
+  const regular = regularPayments(items, currency);
+  const subs = regular.filter(r => r.item.type === 'subscription').reduce((s, r) => s + r.monthly, 0);
+  const bills = regular.filter(r => r.item.type === 'bill').reduce((s, r) => s + r.monthly, 0);
+  const loanPay = m.loans.reduce((s, l) => s + (l.balance > 0 ? l.payment : 0), 0);
+  const saving = m.goals.reduce((s, g) => s + (g.saved < g.target ? g.monthly : 0), 0);
+  const FT = flowTotals(m);
+  const other = FT.outTot, committed = subs + bills + loanPay + saving + other, inc = FT.totalIn;
+  return { regular, subs, bills, loanPay, saving, FT, other, committed, inc, left: inc - committed, owed: debtsTotal(m) };
+}
+
+/**
+ * How much can go to savings without risking an overdraft.
+ * - Each month: what's left after regular costs, minus a small buffer (10% of regular costs, at least $25) for price
+ *   rises and surprises. Rounded down to $5.
+ * - Right now: checking/cash, minus what's due before the next payday, minus a cushion of `cushion` months of
+ *   regular costs that stays in checking. Rounded down to $5.
+ */
+export function safeToSave(p: { left: number; committed: number; cash: number; dueBeforePay: number; cushion: number }) {
+  const buffer = Math.max(25, p.committed * 0.1);
+  const cushion = p.committed * p.cushion;
+  const down5 = (n: number) => Math.max(0, Math.floor(n / 5) * 5);
+  return { monthly: down5(p.left - buffer), now: down5(p.cash - p.dueBeforePay - cushion), buffer, cushion };
+}
 
 /* ---------- amounts as people type them: 45, 45.50, $1,200, -30, +30, (30), 12 1/2, 3/4, 15% ---------- */
 export interface Parsed { v: number; sign: -1 | 0 | 1; kind: 'dec' | 'frac' | 'mixed' | 'pct' }
