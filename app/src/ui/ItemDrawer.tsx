@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { addDays, compare, isPlainDate } from '../domain/dates';
+import { addDays, addMonths, compare, isPlainDate } from '../domain/dates';
+import { LOAN_TYPES, dollarsIn, newMoneyId, rateIn, type LoanType } from '../domain/cashflow';
+import type { Service } from '../domain/services';
 import { CURRENCIES, formatMoney, parseMoney, toInput } from '../domain/money';
 import { CADENCE_PRESETS, cadenceLabel, firstChargeFrom, monthlyEquivalent } from '../domain/recurrence';
 import { phaseOf } from '../domain/selectors';
@@ -11,6 +13,10 @@ import { I } from './icons';
 
 const CATEGORIES = ['Streaming', 'Music', 'Software', 'Design', 'Education', 'News', 'Gaming', 'Health', 'Utilities', 'Phone & internet', 'Insurance', 'Rent', 'Loans', 'Shopping', 'Other'];
 const REMINDER_CHOICES = [7, 3, 2, 1, 0];
+/** One-tap trial lengths: most free trials are one of these. */
+const TRIAL_LENGTHS: [string, (start: PlainDate) => PlainDate][] = [
+  ['7 days', d => addDays(d, 7)], ['14 days', d => addDays(d, 14)], ['30 days', d => addDays(d, 30)], ['1 month', d => addMonths(d, 1)], ['1 year', d => addMonths(d, 12)],
+];
 export const reminderLabel = (d: number) => (d === 0 ? 'Morning of' : d === 1 ? 'Morning before' : `${d} days before`);
 
 const TYPE_COPY: Record<ItemType, { label: string; title: string }> = {
@@ -30,7 +36,7 @@ function presetOf(c: Cadence): string {
   return CADENCE_PRESETS.find(p => p.cadence.unit === c.unit && p.cadence.every === c.every)?.id ?? 'custom';
 }
 
-function toForm(item: PaymentItem | null, type: ItemType, today: PlainDate, currency: string, defaults: number[]): Form {
+function toForm(item: PaymentItem | null, type: ItemType, today: PlainDate, currency: string, defaults: number[], prefill?: Service): Form {
   if (item) {
     return {
       type: item.type, title: item.title, category: item.category, amount: toInput(item.amount, item.currency), currency: item.currency,
@@ -42,10 +48,10 @@ function toForm(item: PaymentItem | null, type: ItemType, today: PlainDate, curr
   }
   // A new item starts blank: no guessed end or charge dates. Cancel-by fills in once the trial end is picked.
   return {
-    type, title: '', category: '', amount: '', currency,
-    preset: 'monthly', customEvery: '2', customUnit: 'month',
-    startDate: today, dueDate: '', trialEndsAt: '', cancelByDate: '', cancelByAuto: true,
-    autoRenew: type !== 'bill', reminders: [...defaults], customReminder: '', url: '', notes: '',
+    type, title: prefill?.name ?? '', category: prefill?.category ?? '', amount: prefill?.amount ?? '', currency,
+    preset: prefill?.yearly ? 'yearly' : 'monthly', customEvery: '2', customUnit: 'month',
+    startDate: today, dueDate: prefill ? addMonths(today, prefill.yearly ? 12 : 1) : '', trialEndsAt: '', cancelByDate: '', cancelByAuto: true,
+    autoRenew: type !== 'bill', reminders: [...defaults], customReminder: '', url: prefill?.url ?? '', notes: '',
   };
 }
 
@@ -57,10 +63,12 @@ function cadenceOf(f: Form): Cadence {
   return CADENCE_PRESETS.find(p => p.id === f.preset)!.cadence;
 }
 
-export function ItemDrawer({ item, initialType = 'subscription', onClose }: { item: PaymentItem | null; initialType?: ItemType; onClose: () => void }) {
+export function ItemDrawer({ item, initialType = 'subscription', prefill, startAsLoan = false, onClose }: { item: PaymentItem | null; initialType?: ItemType; prefill?: Service; startAsLoan?: boolean; onClose: () => void }) {
   const { data, today, dispatch, act, toast } = useStore();
   const fmt = useFmt();
-  const [f, setF] = useState<Form>(() => toForm(item, initialType, today, data.workspace.defaultCurrency, data.prefs.defaultReminders));
+  const [f, setF] = useState<Form>(() => toForm(item, initialType, today, data.workspace.defaultCurrency, data.prefs.defaultReminders, prefill));
+  // "Loan" is a fourth choice when adding: loans and cards live in Cash flow, so it saves there.
+  const [loanMode, setLoanMode] = useState(startAsLoan && !item);
   const [tried, setTried] = useState(false);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(prev => {
     const next = { ...prev, [k]: v };
@@ -157,6 +165,13 @@ export function ItemDrawer({ item, initialType = 'subscription', onClose }: { it
     </div>
   );
 
+  const typeSeg = (
+    <Seg<ItemType | 'loan'> label="Type" full value={loanMode ? 'loan' : f.type} onChange={v => { if (v === 'loan') setLoanMode(true); else { setLoanMode(false); set('type', v); } }}
+      options={[{ v: 'trial', l: <><I.Hourglass width={15} height={15} />Free trial</> }, { v: 'subscription', l: <><I.Repeat width={15} height={15} />Subscription</> }, { v: 'bill', l: <><I.Card width={15} height={15} />Bill</> },
+        ...(item ? [] : [{ v: 'loan' as const, l: <><I.Bank width={15} height={15} />Loan</> }])]} />
+  );
+  if (loanMode) return <LoanDrawer typeSeg={typeSeg} onClose={onClose} />;
+
   return (
     <Drawer
       title={item ? `Edit ${item.title}` : `Add a ${TYPE_COPY[f.type].title}`}
@@ -172,8 +187,8 @@ export function ItemDrawer({ item, initialType = 'subscription', onClose }: { it
       </>}
     >
       {lifecycle}
-      <Seg<ItemType> label="Type" full value={f.type} onChange={v => set('type', v)}
-        options={[{ v: 'trial', l: <><I.Hourglass width={15} height={15} />Free trial</> }, { v: 'subscription', l: <><I.Repeat width={15} height={15} />Subscription</> }, { v: 'bill', l: <><I.Card width={15} height={15} />Bill</> }]} />
+      {typeSeg}
+      {prefill && !item && <p className="hint prefill-hint"><I.Info width={14} height={14} />Typical price for {prefill.name}, next charge a month from today. Change either to match yours.</p>}
 
       <label className="field">
         <span>Name</span>
@@ -229,10 +244,24 @@ export function ItemDrawer({ item, initialType = 'subscription', onClose }: { it
               {err('trialEndsAt') && <span className="error">{err('trialEndsAt')}</span>}
             </label>
           </div>
+          {isPlainDate(f.startDate) && (
+            <div className="chips quick-len" role="group" aria-label="Trial length">
+              <span className="chip-lead">Trial length</span>
+              {TRIAL_LENGTHS.map(([label, end]) => { const d = end(f.startDate as PlainDate); return (
+                <button type="button" key={label} className="chip" aria-pressed={f.trialEndsAt === d} onClick={() => set('trialEndsAt', d)}>{label}</button>); })}
+            </div>
+          )}
           <label className="field"><span>Last day to cancel</span>
             <input type="date" className="input" value={f.cancelByDate} aria-invalid={!!err('cancelByDate')} onChange={e => set('cancelByDate', e.target.value)} />
-            {err('cancelByDate') ? <span className="error">{err('cancelByDate')}</span> : <span className="hint">{f.cancelByAuto ? 'Set to the day before the trial ends. Some services need more notice; check their terms.' : 'Your own date. Reminders count back from this day.'}</span>}
+            {err('cancelByDate') ? <span className="error">{err('cancelByDate')}</span> : <span className="hint">{f.cancelByAuto ? 'Set to the day before the trial ends, so you’re never charged by a time-zone surprise. Some services need more notice; check their terms.' : 'Your own date. Reminders count back from this day.'}</span>}
           </label>
+          {isPlainDate(f.trialEndsAt) && (
+            <div className="chips quick-len" role="group" aria-label="How early to cancel">
+              <span className="chip-lead">Cancel</span>
+              {[1, 2, 3].map(n => { const d = addDays(f.trialEndsAt as PlainDate, -n); return (
+                <button type="button" key={n} className="chip" aria-pressed={f.cancelByDate === d} onClick={() => setF(prev => ({ ...prev, cancelByDate: d, cancelByAuto: n === 1 }))}>{n === 1 ? '24 h before' : n === 2 ? '48 h before' : '3 days before'}</button>); })}
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -279,6 +308,59 @@ export function ItemDrawer({ item, initialType = 'subscription', onClose }: { it
       </label>
       <label className="field"><span>Notes</span>
         <textarea className="textarea" value={f.notes} maxLength={1000} onChange={e => set('notes', e.target.value)} />
+      </label>
+    </Drawer>
+  );
+}
+
+/* ---------- adding a loan or card (it lives in Cash flow) ---------- */
+function LoanDrawer({ typeSeg, onClose }: { typeSeg: React.ReactNode; onClose: () => void }) {
+  const { data, dispatch, toast } = useStore();
+  const [name, setName] = useState('');
+  const [type, setType] = useState<LoanType>('card');
+  const [bal, setBal] = useState('');
+  const [apr, setApr] = useState('');
+  const [pay, setPay] = useState('');
+  const [tried, setTried] = useState(false);
+  const b = dollarsIn(bal), a = rateIn(apr || '0'), p = dollarsIn(pay);
+  const interest = b != null && a != null ? b * a / 1200 : null;
+  const bad = { bal: b == null || b <= 0, apr: a == null, pay: p == null };
+  const save = () => {
+    setTried(true);
+    if (bad.bal || bad.apr || bad.pay) return;
+    const n = (name.trim() || LOAN_TYPES[type]).slice(0, 40);
+    dispatch({ type: 'money', money: { ...data.money, loans: [...data.money.loans, { id: newMoneyId(), name: n, type, balance: b!, apr: a!, payment: p! }] } });
+    toast(`Added ${n}. See it in Cash flow.`);
+    onClose();
+  };
+  return (
+    <Drawer title="Add a loan or card" subtitle="Cash flow shows when it’s paid off and how to finish sooner." onClose={onClose} onSubmit={save}
+      footer={<><span className="grow" /><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary">Add loan</button></>}>
+      {typeSeg}
+      <div className="row2">
+        <label className="field"><span>Kind</span>
+          <select className="select" value={type} onChange={e => setType(e.target.value as LoanType)}>
+            {(Object.keys(LOAN_TYPES) as LoanType[]).map(k => <option key={k} value={k}>{LOAN_TYPES[k]}</option>)}
+          </select>
+        </label>
+        <label className="field"><span>Name <span className="muted">(optional)</span></span>
+          <input data-autofocus className="input" maxLength={40} placeholder={LOAN_TYPES[type]} value={name} onChange={e => setName(e.target.value)} />
+        </label>
+      </div>
+      <div className="row2">
+        <label className="field"><span>Amount owed</span>
+          <input className="input tnum" inputMode="decimal" value={bal} aria-invalid={tried && bad.bal} onChange={e => setBal(e.target.value)} />
+          {tried && bad.bal && <span className="error">Enter what you owe, like 2400.</span>}
+        </label>
+        <label className="field"><span>Interest rate (APR %)</span>
+          <input className="input tnum" inputMode="decimal" value={apr} placeholder="0" aria-invalid={tried && bad.apr} onChange={e => setApr(e.target.value)} />
+          {tried && bad.apr && <span className="error">A rate from 0 to 999.</span>}
+        </label>
+      </div>
+      <label className="field"><span>Monthly payment</span>
+        <input className="input tnum" inputMode="decimal" value={pay} aria-invalid={tried && bad.pay} onChange={e => setPay(e.target.value)} />
+        {tried && bad.pay ? <span className="error">Enter what you pay each month, like 120.</span>
+          : interest != null && interest > 0 ? <span className="hint">About {interest.toLocaleString(undefined, { style: 'currency', currency: data.workspace.defaultCurrency })} of this month’s payment goes to interest{p != null && p > 0 && p <= interest ? ', so this payment never pays it off' : ''}.</span> : null}
       </label>
     </Drawer>
   );

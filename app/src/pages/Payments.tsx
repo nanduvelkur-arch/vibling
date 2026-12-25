@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { POPULAR } from '../domain/services';
+import { backupDue, backupJson, snoozeBackup } from '../state/backup';
 import { addDays, compare, diffDays } from '../domain/dates';
 import { formatMoney } from '../domain/money';
 import { cadenceLabel, cadenceSuffix, monthlyEquivalent, nextDue } from '../domain/recurrence';
@@ -171,7 +173,7 @@ function Row({ item, highlighted }: { item: PaymentItem; highlighted: boolean })
 function List() {
   const { paste } = useMoveList();
   const { data, today, dispatch } = useStore();
-  const { tab, setTab, drill, setDrill, query, setQuery, selected, setSelected, hover, open } = useUi();
+  const { tab, setTab, drill, setDrill, query, setQuery, selected, setSelected, hover } = useUi();
   const fmt = useFmt();
   const search = useRef<HTMLInputElement>(null);
   const counts = useMemo(() => tabCounts(data.items), [data.items]);
@@ -219,16 +221,7 @@ function List() {
       {items.length ? (
         <ul className="list">{items.map(i => <Row key={i.id} item={i} highlighted={dayIds.has(i.id)} />)}</ul>
       ) : data.items.length === 0 ? (
-        <div className="empty">
-          <div className="empty-ico"><I.Inbox /></div>
-          <h3>Nothing tracked yet</h3>
-          <p>Add your first free trial, subscription or bill. Vibling warns you before you’re charged.</p>
-          <div className="acts">
-            <button type="button" className="btn btn-primary" onClick={() => open({ kind: 'item', id: null, type: 'trial' })}><I.Plus />Add a free trial</button>
-            {isIOS() && isStandalone() && <button type="button" className="btn" onClick={() => void paste()}><I.Upload />Paste my list from Safari</button>}
-            <button type="button" className="btn" onClick={() => dispatch({ type: 'loadSample', today })}><I.List />Show sample data</button>
-          </div>
-        </div>
+        <FirstRun onSample={() => dispatch({ type: 'loadSample', today })} onPaste={isIOS() && isStandalone() ? () => void paste() : undefined} />
       ) : (
         <div className="empty">
           <div className="empty-ico"><I.Search /></div>
@@ -238,6 +231,61 @@ function List() {
         </div>
       )}
     </section>
+  );
+}
+
+/* ---------- first run: a faded preview of what the page becomes, and one-tap popular services ---------- */
+const GHOST = [
+  { l: 'N', t: 'Streaming trial', m: 'Free trial · Streaming · cancel by Fri', a: '$17.99', b: 'trial' },
+  { l: 'S', t: 'Music', m: 'Subscription · Music · monthly', a: '$11.99', b: 'subscription' },
+  { l: 'P', t: 'Phone bill', m: 'Bill · Utilities · monthly', a: '$45.00', b: 'bill' },
+];
+function FirstRun({ onSample, onPaste }: { onSample: () => void; onPaste?: () => void }) {
+  const { open } = useUi();
+  return (
+    <div className="firstrun">
+      <div className="ghost" aria-hidden="true">
+        {GHOST.map(g => (
+          <div className="ghost-row" key={g.t}>
+            <span className={`item-ico ${g.b}`}>{g.l}</span>
+            <span className="ghost-main"><b>{g.t}</b><small>{g.m}</small></span>
+            <span className="ghost-amt tnum">{g.a}</span>
+          </div>
+        ))}
+      </div>
+      <div className="firstrun-body">
+        <h3>Start with what you already pay for</h3>
+        <p>Tap one to add it. We fill in a typical price and the cancel page; change anything.</p>
+        <div className="quick-add" role="group" aria-label="Add a popular service">
+          {POPULAR.map(s => (
+            <button type="button" key={s.name} className="qa-chip" onClick={() => open({ kind: 'item', id: null, type: 'subscription', prefill: s })}>
+              <span className="qa-letter" aria-hidden="true">{s.name.charAt(0)}</span>{s.name}<span className="qa-price tnum">${s.amount}</span>
+            </button>
+          ))}
+        </div>
+        <div className="acts">
+          <button type="button" className="btn btn-primary" onClick={() => open({ kind: 'item', id: null, type: 'trial' })}><I.Plus />Add a free trial</button>
+          {onPaste && <button type="button" className="btn" onClick={onPaste}><I.Upload />Paste my list from Safari</button>}
+          <button type="button" className="btn btn-ghost" onClick={onSample}><I.List />Try it with sample data</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- a gentle backup nudge: lists live only in this browser ---------- */
+function BackupReminder() {
+  const { data, today } = useStore();
+  const real = data.items.filter(i => !i.sample).length;
+  const [, bump] = useState(0);
+  if (!backupDue(real)) return null;
+  return (
+    <div className="banner backup" role="note">
+      <I.Shield />
+      <div className="grow"><b>Keep a copy of your list.</b> It’s saved only in this browser, so clearing site data would erase it. A backup file takes a second.</div>
+      <button type="button" className="btn btn-sm btn-primary" onClick={() => { backupJson(data, today); bump(n => n + 1); }}><I.Download />Download backup</button>
+      <button type="button" className="btn btn-sm btn-ghost" onClick={() => { snoozeBackup(); bump(n => n + 1); }}>Not now</button>
+    </div>
   );
 }
 
@@ -259,6 +307,7 @@ export function PaymentsPage() {
         </div>
       </div>
       <Alerts />
+      <BackupReminder />
       <Kpis />
       <div className={`split${prefs.showComingUp ? '' : ' solo'}`}>
         <List />

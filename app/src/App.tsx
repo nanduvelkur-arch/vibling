@@ -14,26 +14,28 @@ import { isStandalone } from './state/device';
 const INSTALLED = isStandalone();
 import { InstallHint } from './ui/InstallHint';
 import { AnnouncementBar } from './ui/Announcements';
+import { Celebration } from './ui/Celebration';
+import { FeedbackDialog } from './ui/Feedback';
 import { StoreProvider, useReminderNotifications, useStore } from './state/store';
 import { UiProvider, useUi } from './state/ui';
-import { Toasts } from './ui/common';
+import { Menu, Toasts } from './ui/common';
 import { I } from './ui/icons';
 import { ItemDrawer } from './ui/ItemDrawer';
 import { BreakdownDialog, CustomizeDrawer, ExportDialog } from './ui/Panels';
 
 type Route = 'payments' | 'calendar' | 'cashflow' | 'forum' | 'about' | 'help' | 'admin' | LegalId;
+/** The core workflows get the top bar. Help, Forum and About live in the "?" menu and the footer; Settings is the gear. */
 const ROUTES: { id: Route; label: string; short: string; icon: ReactNode }[] = [
-  { id: 'about', label: 'About', short: 'About', icon: <I.Info /> },
-  { id: 'calendar', label: 'Calendar', short: 'Calendar', icon: <I.Calendar /> },
   { id: 'payments', label: 'Payments', short: 'Payments', icon: <I.List /> },
+  { id: 'calendar', label: 'Calendar', short: 'Calendar', icon: <I.Calendar /> },
   { id: 'cashflow', label: 'Cash flow', short: 'Cash flow', icon: <I.Chart /> },
-  { id: 'forum', label: 'Forum', short: 'Forum', icon: <I.Chat /> },
-  { id: 'admin', label: 'Settings', short: 'Settings', icon: <I.Gear /> },
 ];
+/** Phones: the three core pages plus Settings in the bottom tab bar. */
+const TABS: typeof ROUTES = [...ROUTES, { id: 'admin', label: 'Settings', short: 'Settings', icon: <I.Gear /> }];
 /** Only the site owner sees Admin; everyone else sees the same page as Settings (their own data and preferences). */
 const navLabel = (r: (typeof ROUTES)[number], owner: boolean) => (r.id === 'admin' && owner ? { ...r, label: 'Admin', short: 'Admin', icon: <I.Shield /> } : r);
 /** Pages reached from the top bar's buttons rather than its tabs. */
-const OTHER_PAGES: Route[] = ['help'];
+const OTHER_PAGES: Route[] = ['help', 'about', 'forum', 'admin'];
 /** The desktop app doesn't need a Download button. */
 const IN_DESKTOP_APP = /Electron/.test(navigator.userAgent);
 const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', cashflow: 'Cash flow', forum: 'Forum', about: 'About', help: 'Help', admin: 'Settings', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Download' };
@@ -103,6 +105,7 @@ function Shell() {
   const { owner } = useOwner();
   useEffect(() => { if (route === 'admin') document.title = `${owner ? 'Admin' : 'Settings'} · Vibling`; }, [route, owner]);
   const ws = data.workspace;
+  const [feedback, setFeedback] = useState(false);
   const editing = overlay.kind === 'item' ? (overlay.id ? data.items.find(i => i.id === overlay.id) ?? null : null) : null;
   return (
     <div className="app">
@@ -111,11 +114,17 @@ function Shell() {
         <div className="topbar-in">
           <a className="brand" href="#/payments" aria-label="Vibling home"><span className="brand-mark"><I.Logo /></span>Vibling</a>
           <nav className="nav" aria-label="Main">
-            {ROUTES.map(r => navLabel(r, owner)).map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}</a>)}
+            {ROUTES.map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.label}</a>)}
           </nav>
           <div className="top-right">
             {!IN_DESKTOP_APP && !INSTALLED && <a className={`btn btn-download${route === 'get' ? ' on' : ''}`} href="#/get" title="Download Vibling for Mac, Windows, iPhone, iPad or Android"><I.Download /><span className="lbl">Download</span></a>}
-            <a className="btn btn-ghost btn-icon" href="#/help" aria-label="Help" title="Help" aria-current={route === 'help' ? 'page' : undefined}><I.Help /></a>
+            <Menu label="Help, forum and about" icon={<I.Help />} className={`btn btn-ghost btn-icon${['help', 'forum', 'about'].includes(route) ? ' on' : ''}`}>{close => <>
+              <a role="menuitem" href="#/help" onClick={close}><I.Help />Help and answers</a>
+              <a role="menuitem" href="#/forum" onClick={close}><I.Chat />Community forum</a>
+              <button role="menuitem" type="button" onClick={() => { close(); setFeedback(true); }}><I.Megaphone />Send feedback</button>
+              <a role="menuitem" href="#/about" onClick={close}><I.Info />About Vibling</a>
+              {!IN_DESKTOP_APP && !INSTALLED && <a role="menuitem" href="#/get" onClick={close}><I.Download />Get the apps</a>}
+            </>}</Menu>
             <ThemeButton />
             <a className="btn btn-ghost btn-icon tb-settings" href="#/admin" aria-label={owner ? 'Admin and settings' : 'Settings'} title={owner ? 'Admin and settings' : 'Settings'} aria-current={route === 'admin' ? 'page' : undefined}><I.Gear /></a>
             <a className="user" href="#/admin" title="Workspace settings" aria-label={ws.displayName ? `Workspace of ${ws.displayName}` : 'Workspace settings'}>
@@ -137,28 +146,32 @@ function Shell() {
         {route === 'help' && <HelpPage />}
         {route === 'admin' && <AdminPage />}
         {isLegal(route) && <LegalPage id={route} />}
-        <SiteFooter />
+        <SiteFooter onFeedback={() => setFeedback(true)} />
       </main>
       <nav className="tabbar" aria-label="Main">
-        {ROUTES.map(r => navLabel(r, owner)).map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.short}</a>)}
+        {TABS.map(r => navLabel(r, owner)).map(r => <a key={r.id} href={`#/${r.id}`} aria-current={route === r.id ? 'page' : undefined}>{r.icon}{r.short}</a>)}
       </nav>
 
-      {overlay.kind === 'item' && (overlay.id === null || editing) && <ItemDrawer key={overlay.id ?? 'new'} item={editing} initialType={overlay.type} onClose={close} />}
+      {overlay.kind === 'item' && (overlay.id === null || editing) && <ItemDrawer key={overlay.id ?? 'new'} item={editing} initialType={overlay.type} prefill={overlay.prefill} startAsLoan={overlay.mode === 'loan'} onClose={close} />}
       {overlay.kind === 'customize' && <CustomizeDrawer onClose={close} />}
       {overlay.kind === 'export' && <ExportDialog ids={overlay.ids} onClose={close} />}
       {overlay.kind === 'breakdown' && <BreakdownDialog which={overlay.which} onClose={close} />}
       <Toasts />
+      <Celebration />
+      {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
     </div>
   );
 }
 
 /** Policies and downloads. The forum and the owner's site settings are still in the classic site at /classic/. */
-function SiteFooter() {
+function SiteFooter({ onFeedback }: { onFeedback: () => void }) {
   return (
     <footer className="sitefoot">
       <nav aria-label="Policies and more">
+        <a href="#/about">About</a>
         <a href="#/help">Help</a>
         <a href="#/forum">Forum</a>
+        <button type="button" className="linklike" onClick={onFeedback}>Send feedback</button>
         {LEGAL_PAGES.map(l => <a key={l.id} href={`#/${l.id}`}>{l.label}</a>)}
         <a href="classic/">Classic Vibling</a>
       </nav>

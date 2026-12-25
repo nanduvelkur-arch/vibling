@@ -124,3 +124,22 @@ test('announcements: owner only, links checked, expiry, max 3', async () => {
   await call(A, { method: 'POST', headers: H, body: { action: 'remove', id: left[0].id } });
   assert.strictEqual((await call(A, {})).json.items.length, 2);
 });
+
+test('private feedback: anyone sends, only the owner reads and deletes', async () => {
+  const db = fakeRedis(); const now = () => Date.parse('2026-12-25T10:00:00Z');
+  const FB = require('../api/feedback.js').makeHandler({ env, fetchImpl: db.fetchImpl, now });
+  const O = owner.makeHandler({ env, fetchImpl: db.fetchImpl, now });
+  assert.strictEqual((await call(require('../api/feedback.js').makeHandler({ env: {} }), { method: 'POST', body: { message: 'hi there' } })).status, 503);
+  assert.strictEqual((await call(FB, { method: 'POST', body: { message: 'x' } })).json.error, 'message');
+  assert.strictEqual((await call(FB, { method: 'POST', body: { kind: 'idea', message: 'Add a dark mode toggle\u202e', contact: 'sam', page: 'payments' } })).status, 200);
+  assert.strictEqual((await call(FB, { method: 'POST', body: { message: 'spam spam', website: 'http://x' } })).status, 200, 'bots are told ok');
+  assert.strictEqual((await call(FB, {})).status, 403, 'visitors cannot read');
+  const H = { 'x-owner-token': (await call(O, { method: 'POST', body: { passcode: PASS } })).json.token };
+  const list = (await call(FB, { headers: H })).json.items;
+  assert.strictEqual(list.length, 1, 'the bot message was not stored');
+  assert.strictEqual(list[0].message, 'Add a dark mode toggle'); assert.strictEqual(list[0].kind, 'idea');
+  for (let i = 0; i < 4; i++) await call(FB, { method: 'POST', body: { message: `more ${i}` } });
+  assert.strictEqual((await call(FB, { method: 'POST', body: { message: 'one too many' } })).status, 429);
+  await call(FB, { method: 'POST', headers: H, body: { action: 'delete', id: list[0].id } });
+  assert.strictEqual((await call(FB, { headers: H })).json.items.length, 4);
+});

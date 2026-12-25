@@ -4,6 +4,7 @@ import { ownerToken, useOwner } from '../state/owner';
 import { useStore } from '../state/store';
 import { Dialog, Seg } from '../ui/common';
 import { I } from '../ui/icons';
+import { FeedbackDialog } from '../ui/Feedback';
 
 /**
  * Forum: questions, problems and ideas. Anyone can read, post and reply without an account (api/forum.js).
@@ -100,25 +101,45 @@ function ForumList() {
     if (r.ok) setPosts(r.data.posts); else { setProblem(r.problem); setPosts(p => p ?? []); }
   }, []);
   useEffect(() => { void load(); }, [load, owner.token]);
+  const [feedback, setFeedback] = useState<'idea' | 'problem' | null>(null);
   useEffect(() => { document.title = 'Forum · Vibling'; }, []);
 
   const shown = useMemo(() => (posts ?? []).filter(p =>
     (filter === 'all' || (filter === 'open' ? p.cat === 'question' && !p.answered : p.cat === filter)) &&
     (!q.trim() || `${p.title} ${p.body} ${p.name}`.toLowerCase().includes(q.trim().toLowerCase()))), [posts, filter, q]);
 
+  // Before the forum opens: no locked page, a direct line to us instead.
+  if (problem === 'not_set_up') return (
+    <>
+      <div className="page-head"><div><h1>Community</h1><p className="sub">Questions, problems and ideas about Vibling.</p></div></div>
+      <section className="card forum-soon"><div className="card-body">
+        <span className="empty-ico"><I.Chat /></span>
+        <h2>Tell us what you think</h2>
+        <p>The public forum opens soon. Until then, your messages come straight to the two of us who make Vibling, and we read every one.</p>
+        <div className="acts">
+          <button type="button" className="btn btn-primary" onClick={() => setFeedback('idea')}><I.Megaphone />Share an idea</button>
+          <button type="button" className="btn" onClick={() => setFeedback('problem')}>Report a problem</button>
+          <a className="btn btn-ghost" href="#/help">Browse help</a>
+        </div>
+        {owner.owner && <p className="hint">Owner: connect the database in Vercel (Storage, then Upstash for Redis) and redeploy to open the forum. The README has the steps.</p>}
+      </div></section>
+      {feedback && <FeedbackDialog initialKind={feedback} onClose={() => setFeedback(null)} />}
+    </>
+  );
+
   return (
     <>
       <div className="page-head">
         <div><h1>Forum</h1><p className="sub">Ask a question, report a problem or share an idea. Anyone can read and reply, no account needed.</p></div>
-        <div className="page-actions"><button type="button" className="btn btn-primary" onClick={() => setWriting(true)} disabled={problem === 'not_set_up'}><I.Plus />New post</button></div>
+        <div className="page-actions"><button type="button" className="btn btn-primary" onClick={() => setWriting(true)}><I.Plus />New post</button></div>
       </div>
       <div className="forum-bar">
         <Seg label="Show" value={filter} onChange={setFilter} options={[{ v: 'all', l: 'All' }, { v: 'question', l: 'Questions' }, { v: 'problem', l: 'Problems' }, { v: 'idea', l: 'Ideas' }, { v: 'open', l: 'Unanswered' }]} />
         <div className="search"><I.Search /><input className="input" type="search" placeholder="Search posts" aria-label="Search posts" value={q} onChange={e => setQ(e.target.value)} /></div>
       </div>
       {problem && <div className="forum-note" role="status">
-        <span>{MESSAGES[problem]}{problem === 'not_set_up' && owner.owner && <> As the owner: connect the database in Vercel (Storage, then Upstash for Redis) and redeploy. The README has the steps.</>}</span>
-        {problem !== 'not_set_up' && <button type="button" className="btn btn-sm" onClick={() => void load()}>Try again</button>}
+        <span>{MESSAGES[problem]}</span>
+        <button type="button" className="btn btn-sm" onClick={() => void load()}>Try again</button>
       </div>}
       <section className="card">
         {posts === null ? <p className="empty">Loading posts…</p>
@@ -126,7 +147,7 @@ function ForumList() {
             <div className="empty">
               <span className="empty-ico"><I.Chat /></span>
               <h3>{posts.length ? 'No posts match' : 'No posts yet'}</h3>
-              <p>{posts.length ? 'Try another word or filter.' : problem === 'not_set_up' ? 'Posts will show here once the forum opens.' : 'Be the first to ask something.'}</p>
+              <p>{posts.length ? 'Try another word or filter.' : 'Be the first to ask something.'}</p>
             </div>
           ) : (
             <ul className="forum-list">

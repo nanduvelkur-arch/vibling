@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { csvToRawItems, toCsv } from '../domain/csv';
+import { backupJson, lastBackup, markBackedUp } from '../state/backup';
 import { CURRENCIES } from '../domain/money';
 import { LEGACY_KEY, fromLegacy } from '../domain/legacy';
 import type { PaymentItem } from '../domain/types';
@@ -11,6 +12,7 @@ import { NotificationSwitch } from '../ui/Panels';
 import { signIn, signOut, useOwner } from '../state/owner';
 import { AppOnDevice } from '../ui/InstallHint';
 import { AnnouncementEditor } from '../ui/Announcements';
+import { FeedbackInbox } from '../ui/Feedback';
 
 interface Pending { name: string; items: PaymentItem[]; skipped: number }
 
@@ -50,6 +52,7 @@ export function AdminPage() {
       <div className="admin-grid">
         {owner && <OwnerCard />}
         {owner && <AnnouncementEditor />}
+        {owner && <FeedbackInbox />}
         <AppOnDevice />
         <section className="card">
           <div className="card-head"><h2>Workspace</h2></div>
@@ -71,8 +74,8 @@ export function AdminPage() {
           <div className="card-head"><h2>Export and import</h2></div>
           <div className="card-body">
             <div className="acts">
-              <button type="button" className="btn" onClick={() => download(`vibling-backup-${today}.json`, JSON.stringify({ ...data, exportedAt: new Date().toISOString() }, null, 2), 'application/json')}><I.Download />Backup (JSON)</button>
-              <button type="button" className="btn" onClick={() => download(`vibling-${today}.csv`, toCsv(data.items), 'text/csv')}><I.Download />Spreadsheet (CSV)</button>
+              <button type="button" className="btn" onClick={() => backupJson(data, today)}><I.Download />Backup (JSON)</button>
+              <button type="button" className="btn" onClick={() => { download(`vibling-${today}.csv`, toCsv(data.items), 'text/csv'); markBackedUp(); }}><I.Download />Spreadsheet (CSV)</button>
             </div>
             <div className={`dropzone${over ? ' over' : ''}`} role="button" tabIndex={0}
               onClick={() => file.current?.click()} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.current?.click(); } }}
@@ -99,6 +102,7 @@ export function AdminPage() {
           <div className="card-body">
             <p className="muted">Vibling has no account, no cookies and no analytics. Your items and settings are saved in this browser’s local storage. They’re only sent anywhere when you download a file, or if you turn on “Link to my calendar”, which keeps a copy of your active trials and payments on Vibling’s server for your calendar app.</p>
             <dl className="kv">
+              <dt>Last backup</dt><dd>{lastBackup() ? new Date(lastBackup()).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Never on this device'}</dd>
               <dt>Stored here</dt><dd>{data.items.length} item{data.items.length === 1 ? '' : 's'} · {(bytes / 1024).toFixed(1)} KB</dd>
               <dt>Storage</dt><dd>{storageOk ? 'Saving normally' : <span style={{ color: 'var(--cancel)' }}>Can’t save. Private browsing or storage full?</span>}</dd>
               <dt>Cookies</dt><dd>None</dd>

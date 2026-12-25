@@ -4,6 +4,7 @@ import { monthlyEquivalent, nextDue } from '../domain/recurrence';
 import { LEGACY_KEY, fromLegacy } from '../domain/legacy';
 import { sampleItems } from '../domain/sample';
 import { notify } from './device';
+import { celebrate } from './celebrate';
 import type { Money } from '../domain/cashflow';
 import { normalizeMoney } from '../domain/cashflow';
 import type { AppData, PaymentItem, PlainDate, Preferences, Workspace } from '../domain/types';
@@ -185,7 +186,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const act = useCallback((a: Action, message: string) => {
     const before = dataRef.current;
     dispatch(a);
-    toast(message, () => dispatch({ type: 'replaceAll', data: before }));
+    const undo = () => dispatch({ type: 'replaceAll', data: before });
+    // Cancelling something is the win Vibling exists for: celebrate it (with its own Undo) instead of a plain toast.
+    if (a.type === 'cancel') celebrate(a.id, undo);
+    else toast(message, undo);
   }, [toast]);
 
   const value = useMemo(() => ({ data, today, dispatch, act, toasts, toast, dismissToast, storageOk }), [data, today, act, toasts, toast, dismissToast, storageOk]);

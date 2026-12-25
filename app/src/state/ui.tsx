@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import { startOfMonth } from '../domain/dates';
 import type { DrillDown, FilterTab, ItemType, PlainDate } from '../domain/types';
 import { useStore } from './store';
+import type { Service } from '../domain/services';
 
 /**
  * View state shared across components but not saved: the selected calendar day,
@@ -12,7 +13,7 @@ import { useStore } from './store';
  */
 export type Overlay =
   | { kind: 'none' }
-  | { kind: 'item'; id: string | null; type?: ItemType }
+  | { kind: 'item'; id: string | null; type?: ItemType; prefill?: Service; mode?: 'loan' }
   | { kind: 'customize' }
   | { kind: 'export'; ids?: string[] }
   | { kind: 'breakdown'; which: 'monthly' | 'saved' };

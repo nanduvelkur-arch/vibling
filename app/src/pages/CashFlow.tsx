@@ -136,7 +136,8 @@ export function CashFlowPage() {
       <section className="card">
         <div className="card-head"><h2>Where each month’s money goes</h2></div>
         <div className="card-body cf-stack">
-          {!whole ? <p className="cf-empty">Add your income above and some payments in My payments to see this.</p> : <>
+          {!whole ? <Ghost kind="split" text="Add what comes in each month (at the top) and a few payments, and this shows where every dollar goes."
+            action={<a className="btn btn-sm" href="#/payments">Add payments</a>} /> : <>
             <div className="cf-split" role="img" aria-label={parts.map(([k, v]) => `${CAT_NAME[k]} ${f.m(v)}`).join(', ')}>
               {parts.map(([k, v]) => <span key={k} style={{ flexGrow: v, background: COLOR[k] }} {...bind(<TipRow cat={k} label={CAT_NAME[k]} value={f.m(v) + (inc ? ` · ${percentOf(v, inc)}%` : '')} />)} />)}
             </div>
@@ -158,7 +159,7 @@ export function CashFlowPage() {
       <section className="card">
         <div className="card-head"><h2>Loans and debts</h2><button type="button" className="btn btn-primary btn-sm" onClick={() => setLoanEdit('new')}>+ Add a loan or card</button></div>
         <div className="card-body cf-stack">
-          {!money.loans.length ? <p className="cf-empty">No loans or credit cards added. If you owe money, add it to see when you’ll be debt-free and how to get there sooner.</p> : <>
+          {!money.loans.length ? <Ghost kind="line" text="No loans or cards. If you owe money, add it to see the day you’ll be debt-free, and how much sooner an extra payment gets you there."/> : <>
             <ul className="cf-list">
               {money.loans.map(l => {
                 const one = simulate([l], 0), interestNow = l.balance * l.apr / 1200;
@@ -181,7 +182,7 @@ export function CashFlowPage() {
       <section className="card">
         <div className="card-head"><h2>Savings goals</h2><button type="button" className="btn btn-primary btn-sm" onClick={() => setGoalEdit('new')}>+ Add a goal</button></div>
         <div className="card-body">
-          {!money.goals.length ? <p className="cf-empty">No savings goals yet. Add one, like an emergency fund or something you’re saving up for.</p> :
+          {!money.goals.length ? <Ghost kind="goals" text="No savings goals yet. Add one, like an emergency fund or a new laptop, and see when you’ll get there."/> :
             <ul className="cf-list">
               {money.goals.map(g => {
                 const p = Math.min(100, percentOf(g.saved, g.target)), need = Math.max(0, g.target - g.saved), mo = g.monthly > 0 ? Math.ceil(need / g.monthly) : 0;
@@ -321,7 +322,7 @@ function YearSection({ f, money, base, bind }: { f: Fmt; money: Money; base: Pay
     <section className="card">
       <div className="card-head"><h2>The next 12 months</h2><span className="muted cf-small">Scheduled payments only</span></div>
       <div className="card-body cf-stack">
-        {!all ? <p className="cf-empty">Add subscriptions, bills or loans to see the year ahead.</p> : <>
+        {!all ? <Ghost kind="cols" text="Add subscriptions, bills or loans to see the next 12 months, month by month." action={<a className="btn btn-sm" href="#/payments">Add payments</a>} /> : <>
           <Legend cats={used} />
           <div className="cf-cols" role="img" aria-label="Scheduled payments for each of the next 12 months">
             <div className="cf-axis">{[0, max / 2, max].map(t => <span key={t} style={{ bottom: `${t / max * 100}%` }}>{f.r(t)}</span>)}</div>
@@ -357,7 +358,7 @@ function TopCosts({ f, bind }: { f: Fmt; bind: Bind }) {
     <section className="card">
       <div className="card-head"><h2>Your biggest regular costs</h2><a className="btn btn-sm" href="#/payments">Manage payments</a></div>
       <div className="card-body cf-stack">
-        {!top.length ? <p className="cf-empty">No subscriptions or bills yet. <a href="#/payments">Add them in My payments</a>.</p> : <>
+        {!top.length ? <Ghost kind="bars" text="Your biggest regular costs, ranked, show here once you add subscriptions or bills." /> : <>
           <Legend cats={used} />
           <ul className="cf-bars">
             {top.map(t => {
@@ -554,5 +555,23 @@ function GoalDialog({ goal, onClose, onSave, onDelete }: { goal: Goal | null; on
       <label className="field"><span>Adding each month</span><input className="input tnum" inputMode="decimal" value={monthly} onChange={e => setMonthly(e.target.value)} /></label>
       {msg && <p className="error" role="status">{msg}</p>}
     </Dialog>
+  );
+}
+
+/* ---------- empty charts: a faded picture of what will appear, with the one step that fills it ---------- */
+const GHOST_COLS = [52, 58, 55, 61, 57, 64, 60, 66, 63, 58, 62, 68];
+function Ghost({ kind, text, action }: { kind: 'split' | 'cols' | 'bars' | 'line' | 'goals'; text: string; action?: ReactNode }) {
+  return (
+    <div className={`cf-ghost cf-ghost-${kind}`}>
+      <div className="cf-ghost-art" aria-hidden="true">
+        {kind === 'split' && <><div className="g-split">{[34, 22, 14, 10, 20].map((w, i) => <i key={i} style={{ flexGrow: w }} />)}</div>
+          <div className="g-key">{[0, 1, 2, 3].map(i => <i key={i} />)}</div></>}
+        {kind === 'cols' && <div className="g-cols">{GHOST_COLS.map((h, i) => <i key={i} style={{ height: `${h}%` }}><b style={{ height: `${38 + (i % 3) * 6}%` }} /></i>)}</div>}
+        {kind === 'bars' && <div className="g-bars">{[92, 70, 54, 40, 26].map(w => <i key={w}><b style={{ width: `${w}%` }} /></i>)}</div>}
+        {kind === 'line' && <svg className="g-line" viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0 12 C 90 20, 160 50, 300 86" /><path className="fast" d="M0 12 C 60 26, 110 62, 200 86" /></svg>}
+        {kind === 'goals' && <div className="g-goals">{[72, 35].map(w => <i key={w}><b style={{ width: `${w}%` }} /></i>)}</div>}
+      </div>
+      <div className="cf-ghost-cta"><p>{text}</p>{action}</div>
+    </div>
   );
 }

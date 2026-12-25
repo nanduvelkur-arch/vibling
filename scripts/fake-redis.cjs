@@ -17,6 +17,8 @@ module.exports = function fakeRedis() {
       case 'SMEMBERS': return [...(sets.get(a[0]) || [])];
       case 'SISMEMBER': return (sets.get(a[0]) || new Set()).has(a[1]) ? 1 : 0;
       case 'RPUSH': { const l = lists.get(a[0]) || []; l.push(a[1]); lists.set(a[0], l); return l.length; }
+      case 'LPUSH': { const l = lists.get(a[0]) || []; l.unshift(...a.slice(1).reverse()); lists.set(a[0], l); return l.length; }
+      case 'LTRIM': { const l = lists.get(a[0]) || []; const e = Number(a[2]); lists.set(a[0], l.slice(Number(a[1]), e < 0 ? l.length + e + 1 : e + 1)); return 'OK'; }
       case 'LLEN': return (lists.get(a[0]) || []).length;
       case 'LRANGE': { const l = lists.get(a[0]) || []; const e = Number(a[2]); return l.slice(Number(a[1]), e < 0 ? l.length + e + 1 : e + 1); }
       case 'LREM': { const l = lists.get(a[0]) || []; const i = l.indexOf(a[2]); if (i >= 0) { l.splice(i, 1); return 1; } return 0; }
