@@ -69,25 +69,3 @@ export function InstallHint() {
     </aside>
   );
 }
-
-/** Settings card on iPhone and iPad. */
-export function AppOnDevice() {
-  const { copy, paste } = useMoveList();
-  if (!isIOS()) return null;
-  const app = isStandalone();
-  const dev = isIPad() ? 'iPad' : 'iPhone';
-  return (
-    <section className="card">
-      <div className="card-head"><h2>{dev} app</h2></div>
-      <div className="card-body" style={{ display: 'grid', gap: 12 }}>
-        {app ? <p style={{ margin: 0 }}>You’re using Vibling from your Home Screen. If you made a list in Safari first, copy it there (Settings, then “Copy my list”) and paste it here.</p>
-          : <p style={{ margin: 0 }}>Add Vibling to your Home Screen: tap <b>Share</b>, then <b>Add to Home Screen</b>. The app keeps its own list, separate from Safari, so copy your list here and paste it in the app.</p>}
-        <div className="acts">
-          {app ? <button type="button" className="btn btn-primary" onClick={() => void paste()}><I.Upload />Paste my list</button>
-            : <button type="button" className="btn btn-primary" onClick={() => void copy()}><I.Download />Copy my list</button>}
-          <a className="btn" href="#/get">How to install</a>
-        </div>
-      </div>
-    </section>
-  );
-}

@@ -16,6 +16,7 @@ import { InstallHint } from './ui/InstallHint';
 import { AnnouncementBar } from './ui/Announcements';
 import { Celebration } from './ui/Celebration';
 import { FeedbackDialog } from './ui/Feedback';
+import { ReceivePage } from './ui/Transfer';
 import { StoreProvider, useReminderNotifications, useStore } from './state/store';
 import { UiProvider, useUi } from './state/ui';
 import { Menu, Toasts } from './ui/common';
@@ -23,7 +24,7 @@ import { I } from './ui/icons';
 import { ItemDrawer } from './ui/ItemDrawer';
 import { BreakdownDialog, CustomizeDrawer, ExportDialog } from './ui/Panels';
 
-type Route = 'payments' | 'calendar' | 'cashflow' | 'forum' | 'about' | 'help' | 'admin' | LegalId;
+type Route = 'payments' | 'calendar' | 'cashflow' | 'forum' | 'about' | 'help' | 'admin' | 'receive' | LegalId;
 /** The core workflows get the top bar. Help, Forum and About live in the "?" menu and the footer; Settings is the gear. */
 const ROUTES: { id: Route; label: string; short: string; icon: ReactNode }[] = [
   { id: 'payments', label: 'Payments', short: 'Payments', icon: <I.List /> },
@@ -35,10 +36,10 @@ const TABS: typeof ROUTES = [...ROUTES, { id: 'admin', label: 'Settings', short:
 /** Only the site owner sees Admin; everyone else sees the same page as Settings (their own data and preferences). */
 const navLabel = (r: (typeof ROUTES)[number], owner: boolean) => (r.id === 'admin' && owner ? { ...r, label: 'Admin', short: 'Admin', icon: <I.Shield /> } : r);
 /** Pages reached from the top bar's buttons rather than its tabs. */
-const OTHER_PAGES: Route[] = ['help', 'about', 'forum', 'admin'];
+const OTHER_PAGES: Route[] = ['help', 'about', 'forum', 'admin', 'receive'];
 /** The desktop app doesn't need a Download button. */
 const IN_DESKTOP_APP = /Electron/.test(navigator.userAgent);
-const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', cashflow: 'Cash flow', forum: 'Forum', about: 'About', help: 'Help', admin: 'Settings', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Download' };
+const TITLES: Record<Route, string> = { payments: 'My payments', calendar: 'Calendar', cashflow: 'Cash flow', forum: 'Forum', about: 'About', help: 'Help', admin: 'Settings', receive: 'Receive a list', terms: 'Terms of use', privacy: 'Privacy policy', refunds: 'Refund policy', contact: 'Contact', get: 'Download' };
 const isLegal = (r: string): r is LegalId => LEGAL_PAGES.some(l => l.id === r);
 
 /** Hash routing (#/calendar) so the app works from any static host, GitHub Pages included. */
@@ -144,6 +145,7 @@ function Shell() {
         {route === 'forum' && <ForumPage />}
         {route === 'about' && <AboutPage />}
         {route === 'help' && <HelpPage />}
+        {route === 'receive' && <ReceivePage packed={location.hash.slice('#/receive/'.length)} />}
         {route === 'admin' && <AdminPage />}
         {isLegal(route) && <LegalPage id={route} />}
         <SiteFooter onFeedback={() => setFeedback(true)} />

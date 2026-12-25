@@ -51,11 +51,25 @@ jobs:
     needs: build
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write      # for the build record below
+      attestations: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: out
           merge-multiple: true
+      # Checksums, and a signed public record that GitHub built these files from this repository
+      # (anyone can check it with: gh attestation verify Vibling.dmg -R <owner>/<repo>).
+      - name: Checksums
+        run: cd out && sha256sum Vibling-Setup.exe Vibling.dmg 2>/dev/null > SHA256SUMS.txt || true; cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            out/Vibling-Setup.exe
+            out/Vibling.dmg
+        continue-on-error: true
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ inputs.version }}
@@ -66,6 +80,10 @@ jobs:
             Download Vibling for your computer:
             - Windows 10 and 11: Vibling-Setup.exe
             - macOS (Apple silicon and Intel): Vibling.dmg
+
+            Built by GitHub Actions from this repository. Check a download with SHA256SUMS.txt, or with
+            `gh attestation verify <file> -R ${{ github.repository }}`.
           files: |
             out/Vibling-Setup.exe
             out/Vibling.dmg
+            out/SHA256SUMS.txt
